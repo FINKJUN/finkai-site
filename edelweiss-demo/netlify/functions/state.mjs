@@ -4,11 +4,12 @@
 import { getStore } from "@netlify/blobs";
 import crypto from "node:crypto";
 
-export const config = { path: "/api/state" };
+export const config = { path: ["/api/state", "/api/comments"] };
 
 const COOKIE = "ewd_session";
 const STATUSES = new Set(["Open", "In progress", "Handed off", "Waiting on reply", "Resolved"]);
-const EMPTY = () => ({ actions: {}, journals: {}, mail: [], signoff: null, clock: 0, rev: 0 });
+const EMPTY = () => ({ actions: {}, journals: {}, mail: [], signoff: null, clock: 0, rev: 0, comments: [] });
+const CSTATUS = new Set(["New", "Picked up", "Done"]);
 
 function users() {
   const m = new Set();
@@ -56,7 +57,19 @@ export function applyOps(state, ops, user, now) {
       case "journal": { const id = str(op.id, 80); if (id) state.journals[id] = op.approved ? { approved: true, by: user, at } : { approved: false }; break; }
       case "signoff": state.signoff = op.undo ? null : { by: user, at, day: state.clock, note: str(op.note, 500) }; break;
       case "clock": { const v = Number(op.value); if (Number.isInteger(v) && v >= 0 && v <= 15) state.clock = v; break; }
-      case "reset": Object.assign(state, EMPTY()); break;
+      case "comment": {
+        state.comments ??= [];
+        const text = str(op.text, 3000).trim(); if (!text) break;
+        state.comments.push({ id: crypto.randomUUID(), at, by: user, page: str(op.page, 200), pageTitle: str(op.pageTitle, 200), text, status: "New", reply: "" });
+        if (state.comments.length > 500) state.comments = state.comments.slice(-500);
+        break;
+      }
+      case "comment-status": {
+        const c = (state.comments || []).find((x) => x.id === op.id);
+        if (c && CSTATUS.has(op.status)) { c.status = op.status; if (op.reply !== undefined) c.reply = str(op.reply, 2000); }
+        break;
+      }
+      case "reset": { const keep = state.comments || []; Object.assign(state, EMPTY()); state.comments = keep; break; }
     }
   }
   state.rev = (state.rev || 0) + 1;
@@ -68,6 +81,8 @@ export default async (req) => {
   if (!user) return json({ error: "Not signed in" }, 401);
   const store = getStore({ name: "edelweiss-demo", consistency: "strong" });
   const current = (await store.get("state", { type: "json" })) || EMPTY();
+  current.comments ??= [];
+  if (new URL(req.url).pathname === "/api/comments") return json({ comments: current.comments });
   if (req.method === "GET") return json({ state: current, user });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
   let body;

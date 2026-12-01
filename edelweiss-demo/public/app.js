@@ -38,7 +38,7 @@
   /* ---------- app state ---------- */
   let D, R, ACTIONS, JOURNALS, S, USER = "demo", USERS = ["demo"], API = false;
   let MODE = pref("mode", "agent"), VIEWAS = pref("viewas", "Financial controller");
-  const EMPTY = () => ({ actions: {}, journals: {}, mail: [], signoff: null, clock: 0, rev: 0 });
+  const EMPTY = () => ({ actions: {}, journals: {}, mail: [], signoff: null, clock: 0, rev: 0, comments: [] });
   const who = () => `${cap(USER)} (${VIEWAS})`;
 
   function applyLocal(state, ops) { // mirrors netlify/functions/state.mjs applyOps
@@ -49,7 +49,8 @@
       else if (op.op === "journal") state.journals[op.id] = op.approved ? { approved: true, by: USER, at } : { approved: false };
       else if (op.op === "signoff") state.signoff = op.undo ? null : { by: USER, at, day: state.clock, note: op.note || "" };
       else if (op.op === "clock") state.clock = op.value;
-      else if (op.op === "reset") Object.assign(state, EMPTY());
+      else if (op.op === "comment") (state.comments ??= []).push({ id: mid(), at, by: USER, page: op.page, pageTitle: op.pageTitle, text: op.text, status: "New", reply: "" });
+      else if (op.op === "reset") { const keep = state.comments || []; Object.assign(state, EMPTY()); state.comments = keep; }
     }
     state.rev = (state.rev || 0) + 1; return state;
   }
@@ -389,6 +390,7 @@
     }
     $("#main").innerHTML = html || "<p>Page not found. <a href='#/'>Go to the cockpit</a>.</p>";
     if (parts[0] === "story") window.STORY.render($("#story"), { R, ACTIONS, JOURNALS, inr, lakh, esc, pill });
+    renderComments();
   }
   function renderTop(h) {
     $("#nav").innerHTML = NAV[MODE].map(([href, l]) => `<a href="${href}" ${h === href || (href !== "#/" && h.startsWith(href + "/") && href !== "#/wf") || (href === "#/wf" && h === "#/wf") ? 'aria-current="page"' : ""}>${l}</a>`).join("");
@@ -398,10 +400,29 @@
     $("#who").textContent = API ? `Signed in as ${cap(USER)}` : "Local preview (changes stay in this browser)";
   }
 
+  /* ---------- comments (feedback on the demo itself) ---------- */
+  let COMMENTS_OPEN = false, COMMENTS_ALL = false;
+  function renderComments() {
+    const box = $("#comments"); if (!box) return;
+    const list = (S.comments || []).filter((c) => COMMENTS_ALL || c.page === (location.hash || "#/")).slice().reverse();
+    const n = (S.comments || []).filter((c) => c.status !== "Done").length;
+    $("#cbtn").textContent = `Comments${n ? ` (${n})` : ""}`;
+    box.hidden = !COMMENTS_OPEN;
+    if (!COMMENTS_OPEN) return;
+    box.innerHTML = `<div class="btns" style="justify-content:space-between"><h3>Comments on this demo</h3><button class="btn small" data-cclose>Close</button></div>
+      <p class="hint">Leave feedback on the page you're looking at. Claude reads these and picks them up. Not part of the demo story.</p>
+      <textarea id="ctext" rows="3" placeholder="What should change on this page?"></textarea>
+      <div class="btns"><button class="btn primary small" data-cpost>Post comment</button><label class="chk"><input type="checkbox" id="call" ${COMMENTS_ALL ? "checked" : ""}> Show all pages</label></div>
+      <div class="thread">${list.length ? list.map((c) => `<div class="mail ${c.status === "Done" ? "" : "mine"}"><div class="hd"><span class="from">${esc(cap(c.by))}</span><span>${esc(c.pageTitle || c.page)}</span><span class="num">${esc(new Date(c.at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }))}</span>${pill(c.status, c.status === "Done" ? "ok" : c.status === "Picked up" ? "agent" : "sug")}</div><div class="bd">${esc(c.text)}</div>${c.reply ? `<div class="sub"><b>Claude:</b> ${esc(c.reply)}</div>` : ""}</div>`).join("") : '<p class="empty">No comments here yet.</p>'}</div>`;
+  }
+
   /* ---------- events ---------- */
   document.addEventListener("click", async (e) => {
     const t = e.target.closest("button,[data-mode-btn]"); if (!t) return;
     const d = t.dataset;
+    if (t.id === "cbtn") { COMMENTS_OPEN = !COMMENTS_OPEN; renderComments(); if (COMMENTS_OPEN) $("#ctext")?.focus(); return; }
+    if ("cclose" in d) { COMMENTS_OPEN = false; renderComments(); return; }
+    if ("cpost" in d) { const text = $("#ctext").value.trim(); if (!text) { toast("Write your comment first."); return; } const title = ($("#main h1")?.textContent || "").trim(); await send([{ op: "comment", page: location.hash || "#/", pageTitle: title.slice(0, 180), text }]); COMMENTS_OPEN = true; renderComments(); toast("Comment saved. Claude will pick it up."); return; }
     if (d.modeBtn || d.mode) { MODE = d.modeBtn || d.mode; setPref("mode", MODE); location.hash = MODE === "agent" ? "#/" : "#/wf"; route(); return; }
     if ("kickoff" in d) { await send(kickoffOps()); toast("Morning emails sent by the agents"); return; }
     if ("advance" in d) { const day = S.clock + 1; const ops = [{ op: "clock", value: day }, ...cycleOps(day)]; await send(ops); const sent = ops.filter((o) => o.op === "mail" && o.mail.kind !== "status").length; toast(`${dayLbl(day)}: ${sent} reminder${sent === 1 ? "" : "s"} and escalation${sent === 1 ? "" : "s"} sent`); return; }
@@ -417,7 +438,7 @@
     if ("test" in d) { for (let i = 0; i < 6; i++) { const el = $("#it-" + i); if (el) { el.innerHTML = pill("Testing…", "sug"); await new Promise((r) => setTimeout(r, 250)); el.innerHTML = pill("Reachable · read-only · columns OK", "ok"); } } toast("Sample connections checked. Real tests run against your systems during set-up."); return; }
     if ("reset" in d) { if (!t.dataset.armed) { t.dataset.armed = "1"; t.textContent = "Click again to reset for everyone"; return; } await send([{ op: "reset" }]); toast("Demo reset."); return; }
   });
-  document.addEventListener("change", (e) => { if (e.target.id === "viewas") { VIEWAS = e.target.value; setPref("viewas", VIEWAS); route(); } });
+  document.addEventListener("change", (e) => { if (e.target.id === "call") { COMMENTS_ALL = e.target.checked; renderComments(); return; } if (e.target.id === "viewas") { VIEWAS = e.target.value; setPref("viewas", VIEWAS); route(); } });
 
   /* ---------- boot ---------- */
   (async function boot() {
