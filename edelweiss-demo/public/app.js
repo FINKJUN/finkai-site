@@ -371,16 +371,17 @@
   }
 
   /* ---------- router ---------- */
-  const NAV = { pitch: [["#/pitch", "The pitch"], ["#/story", "Day-by-day story"], ["#/comments", "Comments"]], agent: [["#/", "Cockpit"], ["#/mail", "Messages"], ["#/actions", "Actions"], ["#/story", "Story"], ["#/how", "How it runs"], ["#/comments", "Comments"]], workflow: [["#/wf", "Board"], ["#/wf/m", "November 2026"], ["#/wf/integration", "Integration test"], ["#/wf/data", "Get data"], ["#/wf/config", "Config"], ["#/story", "Story"], ["#/comments", "Comments"]] };
+  const NAV = { pitch: [["#/pitch", "The pitch"], ["#/comments", "Comments"]], agent: [["#/agent", "Agent mode"], ["#/comments", "Comments"]], oldagent: [["#/", "Cockpit"], ["#/mail", "Messages"], ["#/actions", "Actions"], ["#/story", "Story"], ["#/how", "How it runs"], ["#/comments", "Comments"]], workflow: [["#/wf", "Board"], ["#/wf/m", "November 2026"], ["#/wf/integration", "Integration test"], ["#/wf/data", "Get data"], ["#/wf/config", "Config"], ["#/story", "Story"], ["#/comments", "Comments"]] };
   let HOW = "";
   function route() {
     const h = location.hash || "#/"; const parts = h.slice(2).split("/").filter(Boolean);
     if (parts[0] === "pitch" && MODE !== "pitch") { MODE = "pitch"; setPref("mode2", MODE); }
     if (parts[0] === "wf" && MODE !== "workflow") { MODE = "workflow"; setPref("mode2", MODE); }
-    if ((!parts.length || ["mail", "actions", "a"].includes(parts[0])) && MODE !== "agent") { MODE = "agent"; setPref("mode2", MODE); }
+    if ((!parts.length || ["agent", "mail", "actions", "a"].includes(parts[0])) && MODE !== "agent") { MODE = "agent"; setPref("mode2", MODE); }
     renderTop(h);
     let html = "";
-    if (!parts.length) html = pageCockpit();
+    if (!parts.length || parts[0] === "agent") html = `<div id="agentmode"></div>`;
+    else if (parts[0] === "cockpit") html = pageCockpit();
     else if (parts[0] === "mail") html = pageMail(parts[1]);
     else if (parts[0] === "actions") html = pageActions();
     else if (parts[0] === "a") html = pageAction(decodeURIComponent(parts.slice(1).join("/")));
@@ -394,12 +395,13 @@
     }
     $("#main").innerHTML = html || "<p>Page not found. <a href='#/'>Go to the cockpit</a>.</p>";
     if (parts[0] === "story") window.STORY.render($("#story"), { R, ACTIONS, JOURNALS, inr, lakh, esc, pill });
-    if (parts[0] === "pitch") window.PITCH.render($("#pitch"), { R, JOURNALS, inr, esc });
+    if (parts[0] === "pitch") window.PITCH.render($("#pitch"));
+    if (!parts.length || parts[0] === "agent") window.AGENTMODE.mount($("#agentmode"));
     document.body.classList.toggle("pitchmode", parts[0] === "pitch");
     renderComments();
   }
   function renderTop(h) {
-    $("#nav").innerHTML = NAV[MODE].map(([href, l]) => `<a href="${href}" ${h === href || (href !== "#/" && h.startsWith(href + "/") && href !== "#/wf") || (href === "#/wf" && h === "#/wf") ? 'aria-current="page"' : ""}>${l}</a>`).join("");
+    $("#nav").innerHTML = (NAV[MODE] || NAV.agent).map(([href, l]) => `<a href="${href}" ${h === href || (href !== "#/" && h.startsWith(href + "/") && href !== "#/wf") || (href === "#/wf" && h === "#/wf") ? 'aria-current="page"' : ""}>${l}</a>`).join("");
     document.querySelectorAll("[data-mode-btn]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.modeBtn === MODE));
     $("#viewas").innerHTML = TEAMS.map((t) => `<option${t === VIEWAS ? " selected" : ""}>${esc(t)}</option>`).join("");
     $("#clock").textContent = `November close · ${dayLbl(S.clock)}`;
@@ -438,7 +440,7 @@
     if (t.id === "cbtn") { COMMENTS_OPEN = !COMMENTS_OPEN; renderComments(); if (COMMENTS_OPEN) $("#ctext")?.focus(); return; }
     if ("cclose" in d) { COMMENTS_OPEN = false; renderComments(); return; }
     if ("cpost" in d) { const text = $("#ctext").value.trim(); if (!text) { toast("Write your comment first."); return; } const title = ($("#main h1")?.textContent || "").trim(); await send([{ op: "comment", page: location.hash || "#/", pageTitle: title.slice(0, 180), text }]); COMMENTS_OPEN = true; renderComments(); toast("Comment saved. Claude will pick it up."); return; }
-    if (d.modeBtn || d.mode) { MODE = d.modeBtn || d.mode; setPref("mode2", MODE); location.hash = MODE === "agent" ? "#/" : MODE === "pitch" ? "#/pitch" : "#/wf"; route(); return; }
+    if (d.modeBtn || d.mode) { MODE = d.modeBtn || d.mode; setPref("mode2", MODE); location.hash = MODE === "agent" ? "#/agent" : MODE === "pitch" ? "#/pitch" : "#/wf"; route(); return; }
     if ("kickoff" in d) { await send(kickoffOps()); toast("Morning emails sent by the agents"); return; }
     if ("advance" in d) { const day = S.clock + 1; const ops = [{ op: "clock", value: day }, ...cycleOps(day)]; await send(ops); const sent = ops.filter((o) => o.op === "mail" && o.mail.kind !== "status").length; toast(`${dayLbl(day)}: ${sent} reminder${sent === 1 ? "" : "s"} and escalation${sent === 1 ? "" : "s"} sent`); return; }
     if (d.reply) { const a = act(d.reply); const ops = replyOps(d.reply, quickFor(a)[+d.choice], d.mail); S.actions[d.reply] = { ...(S.actions[d.reply] || { history: [] }), status: quickFor(a)[+d.choice][1] }; maybeSignoffRequest(ops); await send(ops); toast(`Replied "${quickFor(a)[+d.choice][0]}". The agent updated the action.`); return; }
