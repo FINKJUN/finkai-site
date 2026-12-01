@@ -370,7 +370,7 @@
   }
 
   /* ---------- router ---------- */
-  const NAV = { agent: [["#/", "Cockpit"], ["#/mail", "Messages"], ["#/actions", "Actions"], ["#/story", "Story"], ["#/how", "How it runs"]], workflow: [["#/wf", "Board"], ["#/wf/m", "November 2026"], ["#/wf/integration", "Integration test"], ["#/wf/data", "Get data"], ["#/wf/config", "Config"], ["#/story", "Story"]] };
+  const NAV = { agent: [["#/", "Cockpit"], ["#/mail", "Messages"], ["#/actions", "Actions"], ["#/story", "Story"], ["#/how", "How it runs"], ["#/comments", "Comments"]], workflow: [["#/wf", "Board"], ["#/wf/m", "November 2026"], ["#/wf/integration", "Integration test"], ["#/wf/data", "Get data"], ["#/wf/config", "Config"], ["#/story", "Story"], ["#/comments", "Comments"]] };
   let HOW = "";
   function route() {
     const h = location.hash || "#/"; const parts = h.slice(2).split("/").filter(Boolean);
@@ -383,6 +383,7 @@
     else if (parts[0] === "actions") html = pageActions();
     else if (parts[0] === "a") html = pageAction(decodeURIComponent(parts.slice(1).join("/")));
     else if (parts[0] === "story") html = `<div id="story"></div>`;
+    else if (parts[0] === "comments") html = pageComments();
     else if (parts[0] === "how") html = `<div class="pagehead"><span class="eyebrow">How it runs</span><h1>Agents, program and your team</h1></div>${HOW}`;
     else if (parts[0] === "wf") {
       if (!parts[1]) html = pageBoard(); else if (parts[1] === "m") html = pageMonth(); else if (parts[1] === "s") html = pageStep(parts[2], parts[3]);
@@ -416,10 +417,19 @@
       <div class="thread">${list.length ? list.map((c) => `<div class="mail ${c.status === "Done" ? "" : "mine"}"><div class="hd"><span class="from">${esc(cap(c.by))}</span><span>${esc(c.pageTitle || c.page)}</span><span class="num">${esc(new Date(c.at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }))}</span>${pill(c.status, c.status === "Done" ? "ok" : c.status === "Picked up" ? "agent" : "sug")}</div><div class="bd">${esc(c.text)}</div>${c.reply ? `<div class="sub"><b>Claude:</b> ${esc(c.reply)}</div>` : ""}</div>`).join("") : '<p class="empty">No comments here yet.</p>'}</div>`;
   }
 
+  function pageComments() {
+    const list = (S.comments || []).slice().reverse();
+    return `<div class="pagehead"><span class="eyebrow">Feedback on this demo</span><h1>Comments</h1><p class="lede">Write anything you want changed: wording, numbers, layout, flow. Claude reads these, makes the changes and marks them Picked up or Done. You can also comment from any page with the <b>Leave a comment</b> button at the top; it records which page you were on.</p></div>
+      <section class="card"><label for="cpage-text"><b>New comment</b></label><textarea id="cpage-text" rows="4" style="width:100%;border:1px solid var(--line);border-radius:6px;padding:8px;background:var(--surface)" placeholder="e.g. On S3, show amounts in crore as well as lakh"></textarea><div class="btns"><button class="btn primary" data-cpost-page>Post comment</button></div></section>
+      <section class="card"><h3>All comments (${list.length})</h3>${list.length ? `<div class="thread">${list.map((c) => `<div class="mail ${c.status === "Done" ? "" : "mine"}"><div class="hd"><span class="from">${esc(cap(c.by))}</span><span>${c.page && c.page !== "#/comments" ? `<a href="${esc(c.page)}">${esc(c.pageTitle || c.page)}</a>` : "General"}</span><span class="num">${esc(new Date(c.at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }))}</span>${pill(c.status, c.status === "Done" ? "ok" : c.status === "Picked up" ? "agent" : "sug")}</div><div class="bd">${esc(c.text)}</div>${c.reply ? `<div class="sub"><b>Claude:</b> ${esc(c.reply)}</div>` : ""}</div>`).join("")}</div>` : '<p class="empty">No comments yet.</p>'}</section>`;
+  }
+
   /* ---------- events ---------- */
   document.addEventListener("click", async (e) => {
     const t = e.target.closest("button,[data-mode-btn]"); if (!t) return;
     const d = t.dataset;
+    if ("openComments" in d) { COMMENTS_OPEN = true; renderComments(); $("#ctext")?.focus(); return; }
+    if ("cpostPage" in d) { const text = $("#cpage-text").value.trim(); if (!text) { toast("Write your comment first."); return; } await send([{ op: "comment", page: "#/comments", pageTitle: "General", text }]); toast("Comment saved. Claude will pick it up."); return; }
     if (t.id === "cbtn") { COMMENTS_OPEN = !COMMENTS_OPEN; renderComments(); if (COMMENTS_OPEN) $("#ctext")?.focus(); return; }
     if ("cclose" in d) { COMMENTS_OPEN = false; renderComments(); return; }
     if ("cpost" in d) { const text = $("#ctext").value.trim(); if (!text) { toast("Write your comment first."); return; } const title = ($("#main h1")?.textContent || "").trim(); await send([{ op: "comment", page: location.hash || "#/", pageTitle: title.slice(0, 180), text }]); COMMENTS_OPEN = true; renderComments(); toast("Comment saved. Claude will pick it up."); return; }
