@@ -1,0 +1,1349 @@
+<title>SURYAM Payables & Receivables Cloud</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+Tamil:wght@400;600&display=swap">
+<style>
+/* Layout: app shell — sticky top bar, left rail of views (vendor side / customer side), work area of cards and tables. Solar amber marks AP, deep teal marks AR. */
+:root{
+  --toph:65px;
+  --bg:#F3F5F8; --surface:#FFFFFF; --surface-2:#F8F9FB; --ink:#16202C; --muted:#5A6678; --line:#E1E6ED;
+  --accent:#B86E00; --accent-soft:#FFF2DB; --ap:#B86E00; --ap-soft:#FFF2DB; --ar:#0E7A72; --ar-soft:#DDF3F0;
+  --good:#1D8048; --good-soft:#E1F4E8; --warn:#A45F00; --warn-soft:#FFF0D6; --bad:#BC3324; --bad-soft:#FCE5E1;
+  --info:#3446B0; --info-soft:#E6E9FA; --shadow:0 1px 2px rgba(22,32,44,.06),0 4px 14px rgba(22,32,44,.05);
+  --f-display:"Manrope",system-ui,sans-serif; --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E131A; --surface:#161D26; --surface-2:#1B2430; --ink:#E7ECF2; --muted:#98A4B4; --line:#263241;
+  --accent:#F1A83A; --accent-soft:#2E2414; --ap:#F1A83A; --ap-soft:#2E2414; --ar:#3FC4B6; --ar-soft:#11302D;
+  --good:#4CC27E; --good-soft:#13301F; --warn:#F0B44C; --warn-soft:#33270F; --bad:#F2725F; --bad-soft:#3A1A16;
+  --info:#93A2FF; --info-soft:#1E2442; --shadow:0 1px 2px rgba(0,0,0,.3); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E131A; --surface:#161D26; --surface-2:#1B2430; --ink:#E7ECF2; --muted:#98A4B4; --line:#263241;
+  --accent:#F1A83A; --accent-soft:#2E2414; --ap:#F1A83A; --ap-soft:#2E2414; --ar:#3FC4B6; --ar-soft:#11302D;
+  --good:#4CC27E; --good-soft:#13301F; --warn:#F0B44C; --warn-soft:#33270F; --bad:#F2725F; --bad-soft:#3A1A16;
+  --info:#93A2FF; --info-soft:#1E2442; --shadow:0 1px 2px rgba(0,0,0,.3); color-scheme:dark}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--surface)}
+h1,h2,h3,h4{font-family:var(--f-display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:1.55rem;font-weight:800}
+h2{font-size:1.1rem;font-weight:700}
+h3{font-size:.95rem;font-weight:700}
+p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.num,td.n,.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.small{font-size:12.5px}
+.eyebrow{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+
+/* top bar */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
+.top-in{display:flex;align-items:center;gap:14px;padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.mark{width:30px;height:30px;border-radius:8px;background:conic-gradient(from 200deg,var(--ap),var(--ar),var(--ap));display:grid;place-items:center;flex:none}
+.mark::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--surface)}
+.brand b{font-family:var(--f-display);font-weight:800;font-size:15px;white-space:nowrap}
+.brand span{font-size:12px;color:var(--muted);white-space:nowrap}
+.top-right{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:500;border:1px solid var(--line);background:var(--surface-2);white-space:nowrap}
+.chip .dot{width:7px;height:7px;border-radius:50%}
+.src-real{background:var(--good-soft);border-color:transparent;color:var(--good)}
+.src-demo{background:var(--info-soft);border-color:transparent;color:var(--info)}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.t-good{background:var(--good-soft);color:var(--good)} .t-warn{background:var(--warn-soft);color:var(--warn)} .t-bad{background:var(--bad-soft);color:var(--bad)} .t-info{background:var(--info-soft);color:var(--info)} .t-ap{background:var(--ap-soft);color:var(--ap)} .t-ar{background:var(--ar-soft);color:var(--ar)} .t-mute{background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+
+/* shell */
+.shell{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:calc(100% - 56px)}
+.rail{border-right:1px solid var(--line);background:var(--surface);padding:16px 10px 40px max(10px,env(safe-area-inset-left,0px));position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--toph));height:calc(100vh - var(--toph));overflow:auto}
+.rail .grp{margin:14px 8px 6px}
+.rail a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;color:var(--ink);text-decoration:none;font-weight:500}
+.rail a:hover{background:var(--surface-2)}
+.rail a.on{background:var(--ink);color:var(--surface)}
+.rail a .sw{width:8px;height:8px;border-radius:2px;flex:none}
+.main{padding-block:22px 60px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));min-width:0}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.head p{color:var(--muted);max-width:68ch}
+
+@media (max-width:860px){
+  .shell{grid-template-columns:1fr}
+  .top{position:static}
+  .rail{position:sticky;top:env(safe-area-inset-top,0px);height:auto;z-index:15;display:flex;gap:4px;overflow-x:auto;padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));border-right:0;border-bottom:1px solid var(--line)}
+  .rail .grp{display:none}
+  .rail a{white-space:nowrap;padding:6px 10px;font-size:13px}
+}
+
+/* cards & grids */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:var(--shadow);min-width:0}
+.card-h{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g-73{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+@media (max-width:1000px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}.g-73{grid-template-columns:1fr}}
+@media (max-width:640px){.g2,.g3{grid-template-columns:1fr}.g4{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.kpi .v{font-size:1.2rem}.kpi.card{padding:12px}}
+
+.kpi .v{font-family:var(--f-display);font-size:1.6rem;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:12.5px;color:var(--muted)}
+.kpi .s{font-size:12px;margin-top:4px}
+.kpi.ap{border-top:3px solid var(--ap)} .kpi.ar{border-top:3px solid var(--ar)} .kpi.neu{border-top:3px solid var(--line)}
+
+/* tables */
+.tbl{overflow-x:auto;margin:0 -4px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th.n,td.n{text-align:right;white-space:nowrap}
+tr.click{cursor:pointer}
+tr.click:hover td{background:var(--surface-2)}
+tr.sel td{background:var(--accent-soft)}
+tfoot td{font-weight:600;border-bottom:0}
+
+/* bars */
+.stack{display:flex;height:14px;border-radius:4px;overflow:hidden;background:var(--surface-2)}
+.stack i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.hbar{display:grid;grid-template-columns:110px minmax(0,1fr) 92px;gap:10px;align-items:center;font-size:13px;padding:5px 0}
+.hbar .track{height:10px;background:var(--surface-2);border-radius:3px;overflow:hidden}
+.hbar .fill{height:100%;border-radius:3px}
+
+/* buttons */
+.btn{text-decoration:none;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);padding:8px 14px;border-radius:8px;font-weight:600;font-size:13px}
+.btn:hover{background:var(--surface-2)}
+.btn.pri{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.btn.ap{background:var(--ap);color:#fff;border-color:var(--ap)}
+.btn.ar{background:var(--ar);color:#fff;border-color:var(--ar)}
+:root[data-theme="dark"] .btn.ap,:root[data-theme="dark"] .btn.ar{color:#10151c}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .btn.ap,:root:not([data-theme="light"]) .btn.ar{color:#10151c}}
+.btn[disabled]{opacity:.5;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:none;padding:6px 12px;font-size:13px;font-weight:500}
+.seg button.on{background:var(--ink);color:var(--surface)}
+
+/* feed */
+.feed{display:flex;flex-direction:column}
+.feed .it{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.feed .it:last-child{border-bottom:0}
+.ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-size:13px;font-weight:700;font-family:var(--f-mono)}
+.feed b{font-weight:600}
+
+/* steps */
+.steps{display:flex;flex-direction:column;gap:2px}
+.step{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0}
+.step .b{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:11px;font-weight:700}
+.step.done .b{background:var(--good);border-color:var(--good);color:#fff}
+.step.run .b{border-color:var(--accent);border-top-color:transparent;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.step.run .b{animation:none}}
+
+/* drop zone */
+.drop{border:2px dashed var(--line);border-radius:12px;padding:22px;text-align:center;background:var(--surface-2)}
+.drop.on{border-color:var(--ap);background:var(--ap-soft)}
+.scan{position:relative;overflow:hidden}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13px}
+.kv dt{color:var(--muted)} .kv dd{margin:0;font-family:var(--f-mono)}
+
+/* doc preview */
+.doc{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:16px;font-size:13px;line-height:1.65;max-height:420px;overflow:auto}
+.doc h4{font-size:13px;margin:12px 0 4px}
+mark.hl{background:var(--accent-soft);color:inherit;padding:1px 3px;border-radius:3px;box-shadow:inset 0 -2px 0 var(--accent)}
+mark.hl2{background:var(--ar-soft);color:inherit;padding:1px 3px;border-radius:3px;box-shadow:inset 0 -2px 0 var(--ar)}
+
+/* timeline */
+.tl{display:flex;gap:0;overflow-x:auto;padding:6px 0}
+.tl .n{flex:1 0 120px;position:relative;padding:22px 8px 0;font-size:12px}
+.tl .n::before{content:"";position:absolute;top:8px;left:0;right:0;height:2px;background:var(--line)}
+.tl .n::after{content:"";position:absolute;top:3px;left:8px;width:12px;height:12px;border-radius:50%;background:var(--surface);border:2px solid var(--muted)}
+.tl .n.ok::after{background:var(--good);border-color:var(--good)}
+.tl .n.late::after{background:var(--bad);border-color:var(--bad)}
+.tl .n.now::after{background:var(--accent);border-color:var(--accent)}
+
+/* voice */
+.call{display:flex;flex-direction:column;gap:10px;min-height:280px}
+.bub{max-width:82%;padding:10px 12px;border-radius:12px;font-size:13.5px;animation:pop .25s ease-out}
+.bub small{display:block;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;opacity:.75;margin-bottom:2px}
+.bub.agent{align-self:flex-start;background:var(--ink);color:var(--surface);border-bottom-left-radius:4px}
+.bub.them{align-self:flex-end;background:var(--surface-2);border:1px solid var(--line);border-bottom-right-radius:4px}
+.bub.sys{align-self:center;background:none;color:var(--muted);font-size:12px;max-width:100%;text-align:center;padding:2px}
+@keyframes pop{from{opacity:.2;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.bub{animation:none}}
+.wave{display:inline-flex;gap:2px;align-items:center;height:16px}
+.wave i{width:3px;background:currentColor;border-radius:2px;height:4px}
+.wave.on i{animation:wv .9s ease-in-out infinite}
+.wave i:nth-child(2){animation-delay:.1s}.wave i:nth-child(3){animation-delay:.2s}.wave i:nth-child(4){animation-delay:.3s}.wave i:nth-child(5){animation-delay:.4s}
+@keyframes wv{0%,100%{height:4px}50%{height:16px}}
+.scn{display:flex;flex-direction:column;gap:8px}
+.scn button{text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 12px}
+.scn button.on{border-color:var(--ink);box-shadow:inset 3px 0 0 var(--accent)}
+.scn button b{display:block;font-size:13.5px}
+.scn button span{font-size:12px;color:var(--muted)}
+
+/* flows */
+.lane{display:grid;grid-template-columns:120px minmax(0,1fr);border-top:1px solid var(--line)}
+.lane:first-child{border-top:0}
+.lane .who{font-size:12px;font-weight:600;color:var(--muted);padding:12px 8px 12px 0}
+.lane .acts{display:flex;gap:8px;flex-wrap:wrap;padding:10px 0}
+.act{border:1px solid var(--line);background:var(--surface-2);border-radius:8px;padding:6px 10px;font-size:12.5px;display:flex;gap:8px;align-items:center}
+.act .k{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.act.ai{background:var(--ap-soft);border-color:transparent}
+.act.ar-ai{background:var(--ar-soft);border-color:transparent}
+.act.gate{background:var(--surface);border:1.5px solid var(--ink)}
+@media (max-width:640px){.lane{grid-template-columns:1fr}.lane .who{padding-bottom:0}}
+
+/* drawer */
+.drawer{border-left:3px solid var(--accent)}
+.note{font-size:12.5px;color:var(--muted);border-left:3px solid var(--line);padding-left:10px}
+.banner{display:flex;gap:12px;align-items:flex-start;background:var(--ap-soft);border-radius:10px;padding:12px 14px;font-size:13px}
+.banner.ar{background:var(--ar-soft)}
+.range{width:100%}
+.lbl{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-bottom:2px}
+.lbl b{color:var(--ink);font-family:var(--f-mono)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:10px 16px;border-radius:10px;font-size:13px;z-index:50;box-shadow:var(--shadow);max-width:calc(100% - 32px)}
+.chk{width:16px;height:16px;accent-color:var(--ink)}
+.big{font-family:var(--f-display);font-weight:800;font-size:2rem;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+hr.s{border:0;border-top:1px solid var(--line);margin:12px 0}
+
+/* why panels */
+.why{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border-radius:12px;overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow)}
+.why-c{padding:14px 16px;min-width:0}
+.why-c.co{background:var(--ap-soft)} .why-c.them{background:var(--ar-soft)}
+.why-h{font-family:var(--f-display);font-weight:800;font-size:13px;letter-spacing:.02em;margin-bottom:6px}
+.why-c.co .why-h{color:var(--ap)} .why-c.them .why-h{color:var(--ar)}
+.why ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:13.5px}
+@media (max-width:640px){.why{grid-template-columns:1fr}}
+.bub .sub{display:block;margin-top:6px;padding-top:6px;border-top:1px solid color-mix(in srgb,currentColor 25%,transparent);font-size:12.5px;opacity:.8;font-style:italic}
+.bub[lang="ta"]{font-family:"Noto Sans Tamil",var(--f-body)}
+ol.jr{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+ol.jr li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:12px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line)}
+ol.jr li:last-child{border-bottom:0}
+.jn{width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--surface);display:grid;place-items:center;font-weight:700;font-size:12px}
+.ba{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}
+.ba:last-child{border-bottom:0}
+ul.rl{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:13px}
+.cb3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:640px){.cb3{grid-template-columns:1fr}}
+.big2{font-family:var(--f-display);font-weight:800;font-size:1.35rem;font-variant-numeric:tabular-nums;margin:2px 0}
+details.card summary{cursor:pointer;list-style-position:outside}
+.inp{min-width:0}
+.mk{display:inline-block;width:13px;height:13px;border-radius:50%;border:2px solid currentColor;vertical-align:middle}.mk.full{color:var(--good);background:currentColor}.mk.half{color:var(--warn);background:linear-gradient(90deg,currentColor 50%,transparent 50%)}.mk.none{color:var(--muted);opacity:.55}
+table.mkt td.us,table.mkt th.us{background:var(--ap-soft)}
+table.mkt td:first-child{min-width:220px}
+.foot{font-size:12px;color:var(--muted);text-align:center;padding-top:10px}
+</style>
+
+<header class="top">
+  <div class="top-in">
+    <div class="brand"><div class="mark" aria-hidden="true"></div><div><b>FINAHQ Payables &amp; Receivables Cloud</b><br><span>Prepared for Suryam Energy Systems Ltd</span></div></div>
+    <div class="top-right">
+      <span class="chip src-real"><span class="dot" style="background:currentColor"></span>Modelled data · names &amp; amounts changed</span>
+      <span class="chip src-demo"><span class="dot" style="background:currentColor"></span>Contracts, calls &amp; invoices: illustrative</span>
+    </div>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="rail" id="rail" aria-label="Views"></nav>
+  <main class="main"><div class="wrap" id="view"></div></main>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+/* ============ DATA ============
+   REAL  = read from Munshi (FINAHQ) — SAP open items for company SES as at 30-Sep-2026, ₹ lakh.
+   DEMO  = illustrative: contract terms, invoices in the inbox, calls, MSME flags, due dates. */
+const REAL = {
+  asAt: "30 Sep 2026",
+  ar: { net:13037.31, unapplied:-27.40, parties:241, withDues:207, items:1489, over1y:983.07, rp:2727.87, ic:2038.11, ecl:1649.71,
+        buckets:[["< 6 months",10450.98],["6 m – 1 y",1630.65],["1 – 2 y",816.17],["2 – 3 y",66.36],["> 3 y",100.53]],
+        rpB:[2725.41,2.45,0,0,0], icB:[1963.66,65.69,8.77,0,0] },
+  ap: { net:2588.08, unapplied:-2602.48, parties:502, withDues:418, items:3576, overdue:3368.48, over1y:571.58, advParties:84,
+        buckets:[["Not due",1822.08],["< 6 months",2527.45],["6 m – 1 y",269.45],["1 – 2 y",265.96],["2 – 3 y",65.81],["> 3 y",239.82]] },
+  arTop: [ // code, name, [<6m, 6m-1y, 1-2y, 2-3y, >3y], items, note
+    ["100193","Kavin Solar Parks Pvt Ltd",[2692.63,0,0,0,0],2,""],
+    ["100163","Velan Renewables Pvt Ltd",[2150.22,0,0,0,0],5,""],
+    ["103985","Arasu Solar Power Pvt Ltd",[448.45,845.49,0,0,0],11,""],
+    ["132183","Sakthi Steel Profiles Pvt Ltd",[796.60,0,0,0,0],10,"Also a vendor"],
+    ["139985","Ramana Educational Trust",[0,0,522.32,0,0],3,"Narration: against bank guarantee"],
+    ["103924","Noyyal Green Energy",[0,448.91,0,0,0],6,""],
+    ["103067","Amaravathi Textiles LLP",[434.14,0,0,0,0],7,""],
+    ["103247","Malar Dairy Foods Ltd",[372.06,0,0,0,0],5,""],
+    ["100129","Udaya Clean Energy Solutions",[206.89,0,0,0,0],3,""],
+    ["139910","Ilango Green Energy Pvt Ltd",[0,0,194.73,0,0],2,""],
+    ["136343","Ponni Tex",[20.96,84.33,0,0,0],9,""],
+    ["133633","State DISCOM",[60.11,15.70,0,26.39,0],6,"Also a vendor"],
+    ["133680","Central Solar Agency",[97.61,0,0,0,0],2,""],
+    ["139914","Mangai Renewable Energies P Ltd",[0.05,15.10,0.17,27.24,0],7,""],
+    ["131044","Ilango Castings (India) Pvt Ltd",[0,0,37.97,0,0],2,""],
+    ["103713","Siruvani Spinning Mills",[0,0,24.39,0,0],1,""]
+  ],
+  apTop: [ // code, name, [not due, <6m, 6m-1y, 1-2y, 2-3y, >3y], items, narration sample
+    ["339665","TReDS platform balance",[1766.14,0,0,0,0,0],52,"Payment thro TReDS"],
+    ["335933","Sakthi Steel Profiles Pvt Ltd",[0,445.62,95.35,0.04,0,0],27,"INV SSP/10376 · GRN 5000079353 · PO 4500309796"],
+    ["335960","Prabha Inverters India Pvt Ltd",[0,505.97,0,0,0,0],5,"GRN 5-102960, supply"],
+    ["303004","Aruvi Green Energy Ltd",[0,327.12,0,0,0,0],4,"Advance – Powergrave (journals only)"],
+    ["339500","Kavya Power Projects Pvt Ltd",[0,228.22,0,0,0,0],47,"GRN 5-101418"],
+    ["333263","State DISCOM",[0,0,108.75,4.35,0,0],3,"Security deposit refunds"],
+    ["336233","Vetri Contracts and Supplies LLP",[0,106.79,0,0,0,0],17,"GRN 5-146122 · PO 4500302982"],
+    ["333051","Thendral Wind India Pvt Ltd",[0,41.23,0,0,0,20.02],26,"Supply of 33 kV material"],
+    ["336282","Jyothi Panels Pvt Ltd",[0,55.23,0,0,0,0],61,"RM deducted inv JPPL/26-27/0056"],
+    ["336203","Sri Ranga Transformers Pvt Ltd",[0,55.13,0,0,0,0],2,"LC-282 adjusted"],
+    ["336627","Mithran Technergy",[0,46.16,0,0,0,0],43,"GRN 5-102622, Solar Park 10MW"],
+    ["332923","Devi Electricals India Pvt Ltd",[0,37.11,0,0,0,0],5,"GRN 5-101673, supply"],
+    ["303323","Ohm Grid Co",[0,34.51,0,0,0,0],1,"GRN 5-109037, supply"],
+    ["339517","Akshaya Power Engineers Pvt Ltd",[0,31.13,0,0,0,0],13,"RM deducted inv SALES/26-27/083"],
+    ["336633","Sevvel Infra",[0,26.80,0,0,0,0],3,"ESI deduction · RM deducted"],
+    ["333441","Navin Electrical Systems",[0,0.84,0,0,0,19.60],19,"Debtors adjusted against creditors"]
+  ]
+};
+const AR_LBL = REAL.ar.buckets.map(b=>b[0]);
+const AP_LBL = REAL.ap.buckets.map(b=>b[0]);
+const AR_COL = ["var(--ar)","#58A99F","var(--warn)","#C8612A","var(--bad)"];
+const AP_COL = ["#8A96A8","var(--ap)","#D69A3A","var(--warn)","#C8612A","var(--bad)"];
+
+/* ---------- helpers ---------- */
+const $ = s=>document.querySelector(s);
+const sum = a=>a.reduce((x,y)=>x+y,0);
+function inr(l, d){ // l = lakh
+  if (l===null||l===undefined||isNaN(l)) return "–";
+  const neg = l<0; const a = Math.abs(l);
+  let s = a>=100 ? "₹"+(a/100).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})+" Cr"
+                 : "₹"+a.toLocaleString("en-IN",{minimumFractionDigits:d??2,maximumFractionDigits:d??2})+" L";
+  return neg ? "("+s+")" : s;
+}
+const L = n=>n.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+function toast(msg){const t=$("#toast");t.textContent=msg;t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,3200)}
+const realChip = '<span class="chip src-real">Modelled data</span>';
+const demoChip = '<span class="chip src-demo">Illustrative</span>';
+function stackBar(vals, cols){const t=sum(vals);return '<div class="stack">'+vals.map((v,i)=>v>0?`<i style="width:${(v/t*100).toFixed(2)}%;background:${cols[i]}" title="${inr(v)}"></i>`:"").join("")+'</div>'}
+function legend(lbls, cols, vals){return '<div class="legend">'+lbls.map((l,i)=>`<span><i style="background:${cols[i]}"></i>${l}${vals?` · <span class="num">${inr(vals[i])}</span>`:""}</span>`).join("")+'</div>'}
+
+/* ---------- nav ---------- */
+const VIEWS = [
+  {grp:"Overview"},
+  {id:"overview",  t:"Command centre", c:"var(--ink)"},
+  {grp:"Vendor process · AP"},
+  {id:"vendor",    t:"Vendor portal", c:"var(--ap)"},
+  {id:"ap",        t:"AP workbench", c:"var(--ap)"},
+  {id:"contracts", t:"Contracts & LD", c:"var(--ap)"},
+  {id:"payrun",    t:"Payment run: due now", c:"var(--ap)"},
+  {id:"adoption",  t:"Getting vendors to upload", c:"var(--ap)"},
+  {grp:"Customer process · AR"},
+  {id:"customer",  t:"Customer portal", c:"var(--ar)"},
+  {id:"collect",   t:"Collections & interest", c:"var(--ar)"},
+  {grp:"Agents"},
+  {id:"voice",     t:"Voice agent · Meera", c:"var(--info)"},
+  {grp:"Operating model"},
+  {id:"journeys",  t:"Journeys", c:"var(--muted)"},
+  {id:"rules",     t:"Rules of engagement", c:"var(--muted)"},
+  {id:"flows",     t:"Process flows", c:"var(--muted)"},
+  {grp:"Business case"},
+  {id:"roi",       t:"Cost–benefit (AP · AR)", c:"var(--good)"},
+  {id:"market",    t:"Market map", c:"var(--good)"}
+];
+function renderRail(cur){
+  $("#rail").innerHTML = VIEWS.map(v=>v.grp?`<div class="grp eyebrow">${v.grp}</div>`:`<a href="#${v.id}" class="${v.id===cur?"on":""}"><span class="sw" style="background:${v.c}"></span>${v.t}</a>`).join("");
+}
+function route(){
+  const id = (location.hash||"#overview").slice(1);
+  const v = VIEWS.find(x=>x.id===id) ? id : "overview";
+  renderRail(v);
+  if (typeof stopVoice==="function") stopVoice();
+  RENDER[v]();
+  addWhy(v);
+  document.querySelector(".main").scrollTop=0; window.scrollTo(0,0);
+}
+window.addEventListener("hashchange", route);
+
+/* ============ VIEWS ============ */
+const RENDER = {};
+
+/* ---------- 1. Overview ---------- */
+RENDER.overview = ()=>{
+  const ar=REAL.ar, ap=REAL.ap;
+  const arVals=ar.buckets.map(b=>b[1]), apVals=ap.buckets.map(b=>b[1]);
+  const arOver6 = sum(arVals.slice(1)); const apGross=sum(apVals);
+  $("#view").innerHTML = `
+  <div class="head"><div><div class="eyebrow">Suryam Energy Systems Ltd · company SES · as at ${REAL.asAt}</div><h1>Command centre</h1>
+  <p>Every rupee owed to and by Suryam, read straight from SAP. The agents below work this list every day: they chase invoices, match them to POs, apply contract terms and queue payments and reminders for a human to approve.</p></div>
+  <div class="row">${realChip}</div></div>
+
+  <div class="grid g4">
+    <div class="card kpi ar"><div class="l">Receivables, net</div><div class="v">${inr(ar.net)}</div><div class="s muted">${ar.withDues} customers with dues · ${ar.items.toLocaleString("en-IN")} open items</div></div>
+    <div class="card kpi ar"><div class="l">Receivables older than 6 months</div><div class="v" style="color:var(--bad)">${inr(arOver6)}</div><div class="s muted">${(arOver6/ar.net*100).toFixed(1)}% of dues · ${inr(ar.over1y)} over a year</div></div>
+    <div class="card kpi ap"><div class="l">Payables, gross dues</div><div class="v">${inr(apGross)}</div><div class="s muted">${ap.withDues} vendors · ${ap.items.toLocaleString("en-IN")} open items</div></div>
+    <div class="card kpi ap"><div class="l">Payables past due date</div><div class="v" style="color:var(--warn)">${inr(ap.overdue)}</div><div class="s muted">plus ${inr(-ap.unapplied)} advances to ${ap.advParties} suppliers unadjusted</div></div>
+  </div>
+
+  <div class="grid g2">
+    <div class="card"><div class="card-h"><h2>Receivables ageing</h2>${realChip}</div>
+      ${arVals.map((v,i)=>`<div class="hbar"><span>${AR_LBL[i]}</span><div class="track"><div class="fill" style="width:${(v/Math.max(...arVals)*100).toFixed(1)}%;background:${AR_COL[i]}"></div></div><span class="num" style="text-align:right">${inr(v)}</span></div>`).join("")}
+      <p class="small muted" style="margin-top:8px">SAP holds no credit terms on the company's customer invoices: every due date equals the invoice date, so nothing shows as "not due". The contract reader fixes that by putting each customer's real terms on its invoices.</p>
+    </div>
+    <div class="card"><div class="card-h"><h2>Payables ageing</h2>${realChip}</div>
+      ${apVals.map((v,i)=>`<div class="hbar"><span>${AP_LBL[i]}</span><div class="track"><div class="fill" style="width:${(v/Math.max(...apVals)*100).toFixed(1)}%;background:${AP_COL[i]}"></div></div><span class="num" style="text-align:right">${inr(v)}</span></div>`).join("")}
+      <p class="small muted" style="margin-top:8px">${inr(-ap.unapplied)} of advances paid to suppliers is not yet set off against their invoices (${inr(2498.07)} of it intercompany).</p>
+    </div>
+  </div>
+
+  <div class="grid g-73">
+    <div class="card"><div class="card-h"><h2>What the agents found in your books</h2><span class="small muted">From the company's SAP open items, 30 Sep 2026</span></div>
+      <div class="feed">
+        ${[
+          ["⇄","var(--info-soft)","var(--info)","<b>3 parties are both customers and vendors.</b> Sakthi Steel Profiles owes Suryam "+inr(796.60)+" while Suryam owes it "+inr(541.02)+". State DISCOM ("+inr(102.20)+" / "+inr(113.10)+") and Navin ("+inr(12.84)+" / "+inr(20.44)+") are the same. A contra set-off saves cash and calls.", realChip],
+          ["!","var(--bad-soft)","var(--bad)","<b>"+inr(983.07)+" of receivables is older than a year.</b> Ramana Trust alone is "+inr(522.32)+"; its narration refers to a bank guarantee. The agent checks whether the BG is still valid before it lapses.", realChip],
+          ["₹","var(--ap-soft)","var(--ap)","<b>Retention money is deducted but nothing tracks its release.</b> Narrations on Jyothi Panels, Akshaya Power, Sevvel Infra and Guru Engg say \"RM deducted\". Release dates belong in the contract, so the agent schedules them.", realChip],
+          ["T","var(--good-soft)","var(--good)","<b>"+inr(1766.14)+" payable is routed through TReDS.</b> 47 items are not yet due. The pay-run respects TReDS due dates and the 45-day MSME rule (Sec 43B(h)).", realChip],
+          ["◷","var(--warn-soft)","var(--warn)","<b>"+inr(571.58)+" of payables is older than a year.</b> Most of it is intercompany (the Singapore subsidiary, "+inr(378.03)+") or old balances such as two legacy overseas vendors. These are candidates for confirmation letters or write-back.", realChip],
+          ["LD","var(--ap-soft)","var(--ap)","<b>Vetri Contracts: milestone M3 was 23 days late.</b> The contract allows LD of 0.5% a week, so "+inr(2.58)+" is held from the next payment.", demoChip]
+        ].map(r=>`<div class="it"><div class="ic" style="background:${r[1]};color:${r[2]}">${r[0]}</div><div><p>${r[3]}</p><div style="margin-top:4px">${r[4]}</div></div></div>`).join("")}
+      </div>
+    </div>
+    <div class="card"><div class="card-h"><h2>Agents today</h2>${demoChip}</div>
+      <div class="feed">
+        ${[["Invoices received on the portal","38"],["Matched to PO + GRN without a touch","29"],["Exceptions routed to a person","6"],["Non-PO (indirect) invoices coded","7"],["Vendor reminder calls placed","14"],["Customer collection calls placed","11"],["Promises to pay captured","₹5.57 Cr"],["Waiting for your approval","3"]]
+          .map(r=>`<div class="it" style="grid-template-columns:minmax(0,1fr) auto"><span>${r[0]}</span><b class="num">${r[1]}</b></div>`).join("")}
+      </div>
+      <div class="row" style="margin-top:12px"><a class="btn pri" href="#payrun">Review pay-run</a><a class="btn" href="#voice">Hear a call</a></div>
+    </div>
+  </div>`;
+};
+
+/* ---------- 2. Vendor portal ---------- */
+const PO = {no:"4500302982", vendor:"Vetri Contracts and Supplies LLP", site:"Vellakoil 4 MW ground-mount", lines:[
+  ["10","Module mounting structure – erection, per MW",4,"MW",1850000],
+  ["20","Civil works – pile foundation",1680,"nos",2150],
+  ["30","DC cabling & termination",4,"MW",640000],
+  ["40","Earthing & lightning arrestor",1,"lot",1228000]],
+  grns:[["5000046122","12 Aug 2026","Line 10 · 2 MW"],["5000046197","26 Aug 2026","Line 20 · 1,680 nos"],["5000046194","12 Sep 2026","Line 10 · 2 MW"]]};
+let VSTATE = {checks:0, invoice:0};
+RENDER.vendor = ()=>{
+  const poVal = sum(PO.lines.map(l=>l[2]*l[4]));
+  $("#view").innerHTML = `
+  <div class="head"><div><div class="eyebrow">What a vendor sees · logged in as ${PO.vendor}</div><h1>Vendor portal</h1>
+  <p>Vendors sign up once, see their own POs straight from SAP, upload invoices and track every rupee until it is paid. No more emailing PDFs to the plant and the accounts team.</p></div>
+  <div class="row">${demoChip}</div></div>
+
+  <div class="grid g-73">
+    <div class="card">
+      <div class="card-h"><h2>Submit an invoice</h2><span class="tag t-ap">PO ${PO.no}</span></div>
+      <div id="drop" class="drop">
+        <p style="font-weight:600">Drop the invoice PDF here</p>
+        <p class="small muted" style="margin:4px 0 12px">or use the sample below. The agent reads it, checks it against the PO and GRN in SAP, and checks GST against GSTR-2B.</p>
+        <button class="btn ap" id="upl">Upload sample: VCS/26-27/118.pdf</button>
+      </div>
+      <div id="ext" style="margin-top:14px"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h2>Vendor onboarding</h2><span id="obs" class="tag t-mute">Not verified</span></div>
+      <div class="steps" id="obsteps">
+        ${[["PAN","XXXXX••••X · matches legal name"],["GSTIN","33XXXXX••••X1Z• · active, regular filer"],["MSME / Udyam","UDYAM-TN-••-••••••• · Small enterprise"],["Bank account","Penny-drop ₹1 · name match 96%"],["Contract & PBG","Work order + 10% PBG uploaded"],["Approval → SAP vendor code","Procurement head approved · code 336233"]]
+          .map((s,i)=>`<div class="step" data-i="${i}"><span class="b">${i+1}</span><div><b>${s[0]}</b><div class="small muted">${s[1]}</div></div><span class="small muted st">waiting</span></div>`).join("")}
+      </div>
+      <button class="btn pri" id="runchk" style="margin-top:10px">Run onboarding checks</button>
+      <p class="note" style="margin-top:12px">MSME status drives the 45-day payment clock under Sec 43B(h). It is captured here, at onboarding, not discovered at year-end.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-h"><h2>Advance against a proforma</h2><div class="row"><span class="tag t-ap">Mobilisation advance</span>${demoChip}</div></div>
+    <div class="grid g2">
+      <div style="min-width:0">
+        <div class="tl">${[["Proforma raised","PI/VCS/26-27/009 · 10% of WO · ₹12.88 L","ok"],["PBG checked","10% PBG, valid to 30 Sep 2027","ok"],["Approved & paid","Project head → Controller · paid 12 Jun","ok"],["Adjusted on invoices","₹8.05 L set off on 3 bills · ₹4.83 L open","now"]].map(m=>`<div class="n ${m[2]}"><b>${m[0]}</b><div class="muted">${m[1]}</div></div>`).join("")}</div>
+        <p class="small muted" style="margin-top:8px">The vendor raises the proforma on the portal; it is approved like any bill. Each later tax invoice has its share of the advance set off automatically (down-payment clearing in SAP), so no advance is ever forgotten.</p>
+      </div>
+      <div class="banner"><div><b>Why this matters at Suryam:</b> SAP shows <b>${inr(2602.48)}</b> of advances paid to <b>84 suppliers</b> still sitting unadjusted against their invoices as at 30 Sep 2026 (${inr(2498.07)} of it intercompany, ${inr(104.42)} with third parties). Advances against proformas are where this builds up. ${realChip}</div></div>
+    </div>
+  </div>
+
+  <div class="grid g2">
+    <div class="card"><div class="card-h"><h2>Vendor helpline</h2><span class="tag t-info">Tamil · English · Hindi</span></div>
+      <div class="big mono" style="font-size:1.5rem">1800-XXX-XXXX</div>
+      <p class="small muted" style="margin:4px 0 10px">Toll-free (demo number). Meera answers immediately, recognises you from your registered mobile and can tell you the status of any invoice or payment. If that doesn't solve it, she raises an escalation with a ticket number and a deadline.</p>
+      <div class="row"><a class="btn pri" href="#voice" onclick="vSel='vhelp'">Hear a helpline call</a><button class="btn" id="raiseesc">Raise escalation online</button></div>
+    </div>
+    <div class="card"><div class="card-h"><h2>My escalations</h2>${demoChip}</div>
+      <div class="tbl"><table><thead><tr><th>Ticket</th><th>About</th><th>Owner</th><th>Status</th></tr></thead><tbody id="esctb">
+        <tr><td class="mono">ESC-2611-0142</td><td>Short payment on VCS/26-27/104: retention</td><td>AP Manager</td><td><span class="tag t-good">Resolved in 19 h</span></td></tr>
+        <tr><td class="mono">ESC-2611-0157</td><td>GRN 5000046197 quantity query</td><td>Stores, Vellakoil</td><td><span class="tag t-warn">Due in 31 h</span></td></tr>
+      </tbody></table></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-h"><h2>My purchase orders</h2><div class="row"><span class="small muted">Pulled from SAP: PO, lines, GRNs</span>${demoChip}</div></div>
+    <div class="tbl"><table><thead><tr><th>Line</th><th>Description</th><th class="n">Qty</th><th>UoM</th><th class="n">Rate ₹</th><th class="n">Value ₹</th><th>GRN status</th></tr></thead><tbody>
+      ${PO.lines.map((l,i)=>`<tr><td class="mono">${l[0]}</td><td>${l[1]}</td><td class="n">${l[2].toLocaleString("en-IN")}</td><td>${l[3]}</td><td class="n">${l[4].toLocaleString("en-IN")}</td><td class="n">${(l[2]*l[4]).toLocaleString("en-IN")}</td><td>${i===0?'<span class="tag t-good">4 of 4 MW received</span>':i===1?'<span class="tag t-good">Received</span>':'<span class="tag t-mute">Open</span>'}</td></tr>`).join("")}
+    </tbody><tfoot><tr><td></td><td>PO value, excl. GST</td><td></td><td></td><td></td><td class="n">${poVal.toLocaleString("en-IN")}</td><td></td></tr></tfoot></table></div>
+    <hr class="s">
+    <div class="eyebrow" style="margin-bottom:6px">GRNs on this PO</div>
+    <div class="row">${PO.grns.map(g=>`<span class="chip"><span class="mono">${g[0]}</span> · ${g[1]} · ${g[2]}</span>`).join("")}</div>
+    <p class="small muted" style="margin-top:10px">PO and GRN numbers follow the company's real SAP series (PO 45000…, GRN 50001…). Vetri's real open items carry "GRN 5-146122 PO:4500302982".</p>
+  </div>
+
+  <div class="card">
+    <div class="card-h"><h2>My invoices &amp; payments</h2>${demoChip}</div>
+    <div class="tbl"><table><thead><tr><th>Invoice</th><th>Date</th><th class="n">Amount</th><th>Status</th><th>Expected payment</th></tr></thead><tbody>
+      <tr><td class="mono">VCS/26-27/104</td><td>18 Aug 2026</td><td class="n">₹3,359,070</td><td><span class="tag t-good">Paid 22 Sep · UTR HDFCR52026092212</span></td><td>–</td></tr>
+      <tr><td class="mono">VCS/26-27/111</td><td>30 Aug 2026</td><td class="n">₹3,678,708</td><td><span class="tag t-warn">Approved · in pay-run</span></td><td>4 Dec 2026</td></tr>
+      <tr><td class="mono">VCS/26-27/116</td><td>14 Sep 2026</td><td class="n">₹3,641,472</td><td><span class="tag t-info">Awaiting site sign-off</span></td><td>12 Dec 2026</td></tr>
+    </tbody></table></div>
+  </div>`;
+
+  $("#raiseesc").onclick = ()=>{$("#esctb").insertAdjacentHTML("afterbegin",'<tr><td class="mono">ESC-2611-0163</td><td>Payment date for VCS/26-27/116</td><td>AP Executive</td><td><span class="tag t-info">New · reply within 1 working day</span></td></tr>');toast("Escalation ESC-2611-0163 raised · SMS sent")};
+  $("#runchk").onclick = ()=>{
+    const steps=[...document.querySelectorAll("#obsteps .step")]; let i=0;
+    $("#runchk").disabled=true;
+    (function nx(){ if(i>0){steps[i-1].classList.remove("run");steps[i-1].classList.add("done");steps[i-1].querySelector(".b").textContent="✓";steps[i-1].querySelector(".st").textContent="verified"}
+      if(i<steps.length){steps[i].classList.add("run");steps[i].querySelector(".b").textContent="";steps[i].querySelector(".st").textContent="checking…";i++;setTimeout(nx,650)}
+      else{$("#obs").className="tag t-good";$("#obs").textContent="Verified · active";toast("Vendor verified and created in SAP as 336233")}})();
+  };
+  const drop=$("#drop");
+  ["dragover","dragenter"].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add("on")}));
+  ["dragleave","drop"].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove("on")}));
+  drop.addEventListener("drop",()=>extractInvoice());
+  $("#upl").onclick=extractInvoice;
+};
+function extractInvoice(){
+  const box=$("#ext");
+  const fields=[["Vendor","Vetri Contracts and Supplies LLP"],["GSTIN","33XXXXX••••X1Z• (masked)"],["Invoice no.","VCS/26-27/118"],["Invoice date","19 Sep 2026"],["PO reference","4500302982"],["Line","10 · MMS erection, 2 MW @ ₹1,609,500"],["Taxable value","₹3,219,000"],["IGST 18%","₹579,420"],["Invoice total","₹3,798,420"]];
+  box.innerHTML='<div class="eyebrow" style="margin-bottom:8px">Reading invoice…</div><dl class="kv" id="kv"></dl>';
+  let i=0;(function nx(){if(i<fields.length){$("#kv").insertAdjacentHTML("beforeend",`<dt>${fields[i][0]}</dt><dd>${fields[i][1]}</dd>`);i++;setTimeout(nx,140)}else{matchResult()}})();
+}
+function matchResult(){
+  $("#ext").insertAdjacentHTML("beforeend",`
+  <hr class="s"><div class="card-h" style="margin-bottom:6px"><h3>3-way match</h3><span class="tag t-good">Matched · auto-routed</span></div>
+  <div class="tbl"><table><thead><tr><th>Check</th><th>Invoice</th><th>SAP</th><th>Result</th></tr></thead><tbody>
+  <tr><td>PO rate, line 10</td><td class="mono">₹1,609,500 / MW</td><td class="mono">₹1,609,500 / MW</td><td><span class="tag t-good">✓</span></td></tr>
+  <tr><td>Quantity vs GRN 5000046194</td><td class="mono">2 MW</td><td class="mono">2 MW received 12 Sep</td><td><span class="tag t-good">✓</span></td></tr>
+  <tr><td>Not billed before</td><td class="mono">VCS/26-27/118</td><td class="mono">no duplicate in 3,576 items</td><td><span class="tag t-good">✓</span></td></tr>
+  <tr><td>GST in GSTR-2B</td><td class="mono">₹579,420</td><td class="mono">reflected, Sep-26 return</td><td><span class="tag t-good">✓</span></td></tr>
+  <tr><td>TDS</td><td class="mono">–</td><td class="mono">194C @ 1%: ₹32,190</td><td><span class="tag t-info">applied</span></td></tr>
+  <tr><td>Contract terms</td><td class="mono">–</td><td class="mono">Retention 5% · LD on M3</td><td><span class="tag t-warn">₹160,950 retained · LD ₹2.58 L held</span></td></tr>
+  </tbody></table></div>
+  <div class="banner" style="margin-top:10px"><div><b>Sent for approval to the Project Manager, Vellakoil.</b> Net payable after TDS, retention and LD: <span class="num">₹3,347,760</span>. The vendor sees the same breakdown, so there is no follow-up call.</div></div>`);
+  toast("Invoice VCS/26-27/118 matched and sent for approval");
+}
+
+/* ---------- 3. AP workbench ---------- */
+const INBOX = [
+  {id:"VCS/26-27/118",v:"Vetri Contracts and Supplies LLP",po:"4500302982",amt:37.98,type:"PO",st:["Matched","t-good"],ai:"PO rate, GRN qty and GSTR-2B all agree. Contract applies 5% retention and LD for milestone M3.",route:["Project Manager – Vellakoil","Finance Controller"]},
+  {id:"JPPL/26-27/0071",v:"Jyothi Panels Pvt Ltd",po:"4500306034",amt:5.38,type:"PO",st:["Price variance +2.09%","t-warn"],ai:"Billed ₹53,462 per panel against PO rate ₹52,209. No PO amendment in SAP. Draft query to the vendor is ready, or approve the variance with a reason.",route:["Purchase Manager","Finance Controller"]},
+  {id:"SG/INV/88213",v:"Prabha Inverters India Pvt Ltd",po:"4500306503",amt:101.18,type:"PO",st:["Qty variance","t-bad"],ai:"Invoice bills 48 inverters; GRN 5000018037 records 46. Hold ₹3.67 L for 2 units until a second GRN or a credit note. Stores was asked to confirm.",route:["Stores – Hosur","Purchase Manager"]},
+  {id:"SSP/10412",v:"Sakthi Steel Profiles Pvt Ltd",po:"4500309796",amt:15.92,type:"PO",st:["No GRN yet","t-warn"],ai:"No GRN on PO 4500309796 for this delivery. Sakthi is also a customer that owes Suryam ₹6.93 Cr, so this is flagged for contra set-off instead of payment.",route:["Stores – Hosur","Finance Controller"]},
+  {id:"SVI/INV/9",v:"Sevvel Infra",po:"4500306799",amt:26.94,type:"PO",st:["Possible duplicate","t-bad"],ai:"Same amount and PO as invoice 7, which was entered 3 days earlier. Held until the vendor confirms; nothing is posted.",route:["AP Manager"]},
+  {id:"9100020611",v:"Vannam Coatings India Pvt Ltd",po:"4500306874",amt:3.58,type:"PO",st:["Matched","t-good"],ai:"All checks pass.",route:["Auto-approved · under ₹4.35 L rule"]},
+  {id:"RENT/OCT-26",v:"Office rent – Chennai HO (landlord)",po:"–",amt:4.18,type:"Non-PO",st:["Indirect · coded","t-info"],ai:"Recurring. Coded to Rent – office, cost centre HO-Admin. Same as the last 3 months. TDS 194-I @ 10%.",route:["Admin Head"]},
+  {id:"HT/0926/4471",v:"State DISCOM – HT power bill, Hosur plant",po:"–",amt:10.96,type:"Non-PO",st:["Indirect · coded","t-info"],ai:"Electricity – plant, cost centre MFG-Hosur. Within ±5% of the 3-month average, so auto-approved.",route:["Auto-approved · recurring utility"]},
+  {id:"LF/2026/188",v:"Legal & professional fees (law firm)",po:"–",amt:1.96,type:"Non-PO",st:["Needs GM approval","t-warn"],ai:"Professional fees: TDS 194J @ 10%. Above ₹1.74 L without a PO, so it goes to the GM per policy.",route:["GM – Corporate","Finance Controller"]},
+  {id:"TRV/OCT/063",v:"Travel – site visits (employee claims)",po:"–",amt:1.20,type:"Non-PO",st:["Indirect · coded","t-info"],ai:"Split across 3 projects by site-visit log. Out-of-policy hotel claim of ₹3,654 flagged.",route:["Department Head"]}
+];
+let apSel=0, apFilter="All";
+RENDER.ap = ()=>{
+  const ap=REAL.ap;
+  $("#view").innerHTML = `
+  <div class="head"><div><div class="eyebrow">Accounts payable · Suryam</div><h1>AP workbench</h1>
+  <p>One queue for every bill, direct or indirect. Matched invoices flow straight to approval; people only see the exceptions, with the agent's reason and the next step already drafted.</p></div></div>
+
+  <div class="grid g-73">
+    <div class="card">
+      <div class="card-h"><h2>Invoice inbox</h2><div class="row"><div class="seg" id="apf">${["All","PO","Non-PO","Exceptions"].map(f=>`<button class="${f===apFilter?"on":""}">${f}</button>`).join("")}</div>${demoChip}</div></div>
+      <div class="tbl"><table><thead><tr><th>Invoice</th><th>Vendor</th><th>PO</th><th class="n">Amount</th><th>Status</th></tr></thead><tbody id="apbody"></tbody></table></div>
+    </div>
+    <div class="card drawer" id="apdet"></div>
+  </div>
+
+  <div class="grid g2">
+    <div class="card">
+      <div class="card-h"><h2>Indirect spend: how it gets coded</h2>${demoChip}</div>
+      <p class="small muted" style="margin-bottom:10px">Indirect bills arrive without a PO today, and nobody is sure how they are booked. The agent learns the GL and cost centre from the company's own past postings and applies the approval rule for each category.</p>
+      <div class="tbl"><table><thead><tr><th>Category</th><th>GL learnt from history</th><th>Rule</th></tr></thead><tbody>
+        <tr><td>Rent &amp; leases</td><td>Rent – office / plant</td><td>Recurring, auto within ±0%</td></tr>
+        <tr><td>Power &amp; water</td><td>Electricity – plant</td><td>Auto within ±5% of 3-month average</td></tr>
+        <tr><td>Professional fees</td><td>Legal &amp; professional</td><td>GM above ₹1.74 L · TDS 194J</td></tr>
+        <tr><td>Land (IPP sites)</td><td>CWIP – land</td><td>CFO · title docs required</td></tr>
+        <tr><td>Travel &amp; site expenses</td><td>Travel – projects</td><td>Department head · split by project</td></tr>
+        <tr><td>Security, housekeeping, AMC</td><td>Repairs &amp; maintenance</td><td>Contract rate card match</td></tr>
+      </tbody></table></div>
+      <div class="banner" style="margin-top:10px"><div><b>How indirect spend is booked today, from the company's own G/L (September 2025):</b> 731 vendor invoice lines worth <b>₹3.00 Cr</b> were posted <b>without a PO</b> (SAP document type KR), across 297 vendors. They include land for two IPP sites, loan interest, ESOP fees, surety bonds, petrol, plant electricity, consultancy and gifts. A further 138 manual journals (type SA) moved <b>₹18.48 Cr</b> on 27 vendor accounts. ${realChip}</div></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>Biggest vendor balances</h2>${realChip}</div>
+      <div class="tbl"><table><thead><tr><th>Vendor</th><th class="n">Not due</th><th class="n">Overdue</th><th class="n">Total</th></tr></thead><tbody>
+        ${REAL.apTop.slice(0,10).map(r=>{const nd=r[2][0],od=sum(r[2].slice(1));return `<tr><td>${r[1]}<div class="small muted">${r[4]}</div></td><td class="n">${inr(nd)}</td><td class="n" style="${od>0?"color:var(--warn)":""}">${inr(od)}</td><td class="n"><b>${inr(nd+od)}</b></td></tr>`}).join("")}
+      </tbody></table></div>
+      <p class="small muted" style="margin-top:8px">${ap.withDues} vendors with dues, ${ap.items.toLocaleString("en-IN")} open items. Real narrations from SAP.</p>
+    </div>
+  </div>`;
+  document.querySelectorAll("#apf button").forEach(b=>b.onclick=()=>{apFilter=b.textContent;RENDER.ap()});
+  drawInbox();
+};
+function drawInbox(){
+  const rows = INBOX.map((r,i)=>({...r,i})).filter(r=> apFilter==="All"||(apFilter==="PO"&&r.type==="PO")||(apFilter==="Non-PO"&&r.type==="Non-PO")||(apFilter==="Exceptions"&&!["t-good","t-info"].includes(r.st[1])));
+  if(!rows.find(r=>r.i===apSel)&&rows.length) apSel=rows[0].i;
+  $("#apbody").innerHTML = rows.map(r=>`<tr class="click ${r.i===apSel?"sel":""}" data-i="${r.i}"><td class="mono">${r.id}</td><td>${r.v}</td><td class="mono">${r.po}</td><td class="n">${inr(r.amt)}</td><td><span class="tag ${r.st[1]}">${r.st[0]}</span></td></tr>`).join("");
+  document.querySelectorAll("#apbody tr").forEach(tr=>tr.onclick=()=>{apSel=+tr.dataset.i;drawInbox()});
+  const r=INBOX[apSel];
+  $("#apdet").innerHTML = `<div class="eyebrow">${r.type==="PO"?"PO invoice":"Indirect · non-PO"}</div><h2 style="margin:2px 0 4px">${r.id}</h2><p class="muted small">${r.v}</p>
+    <div class="big" style="margin:10px 0">${inr(r.amt)}</div><span class="tag ${r.st[1]}">${r.st[0]}</span>
+    <hr class="s"><div class="eyebrow" style="margin-bottom:4px">Agent's read</div><p>${r.ai}</p>
+    <hr class="s"><div class="eyebrow" style="margin-bottom:6px">Approval route</div>
+    <div class="steps">${r.route.map((p,k)=>`<div class="step ${k===0&&r.st[1]==="t-good"?"done":""}"><span class="b">${k===0&&r.st[1]==="t-good"?"✓":k+1}</span><div>${p}</div><span></span></div>`).join("")}</div>
+    <div class="row" style="margin-top:12px"><button class="btn pri" id="apgo">${r.st[1]==="t-bad"?"Send query to vendor":r.st[1]==="t-warn"?"Approve with reason":"Approve"}</button><button class="btn" id="aphold">Hold</button></div>`;
+  $("#apgo").onclick=()=>toast(r.st[1]==="t-bad"?`Query sent to ${r.v} on portal + WhatsApp`:`${r.id} approved · next: ${r.route[r.route.length-1]}`);
+  $("#aphold").onclick=()=>toast(`${r.id} on hold · vendor notified on the portal`);
+}
+
+/* ---------- 4. Contracts & LD ---------- */
+const CONTRACTS = [
+  {id:"WO/SESL/TDC/2026/014",party:"Vetri Contracts and Supplies LLP",side:"ap",kind:"Works order · MMS erection & civil, Vellakoil 4 MW",value:148.00,ldRate:0.5,ldCap:5,ret:5,delay:23,ms:[["M1 Mobilisation","05 Jun","ok"],["M2 Piling complete","20 Jul","ok"],["M3 MMS erected","15 Aug → 07 Sep","late"],["M4 Handover","30 Sep","now"],["DLP ends · retention release","30 Sep 2027",""]],
+   text:`<h4>Clause 9 · Payment terms</h4><p>Running bills shall be paid within <mark class="hl2">30 days</mark> of certification by the Engineer-in-charge, subject to <mark class="hl">retention of 5% of each bill</mark>, released on expiry of the Defect Liability Period of <mark class="hl2">12 months</mark> from handover.</p>
+   <h4>Clause 14.2 · Liquidated damages</h4><p>Should the Contractor fail to achieve any milestone by its scheduled date, the Contractor shall pay liquidated damages at <mark class="hl">0.5% of the Contract Price for every week of delay or part thereof</mark>, subject to a <mark class="hl">maximum of 5% of the Contract Price</mark>. The Company may deduct such damages from any sum due to the Contractor.</p>
+   <h4>Clause 14.4 · Extension of time</h4><p>No LD shall apply to delay attributable to the Company or to force majeure, provided the Contractor <mark class="hl2">notifies the Company in writing within 7 days</mark> of the event.</p>`},
+  {id:"PO 4500306503 + supply terms",party:"Prabha Inverters India Pvt Ltd",side:"ap",kind:"Supply · string inverters, Solar Park 10 MW",value:640.00,ldRate:0.5,ldCap:5,ret:0,delay:12,ms:[["PO issued","02 Jul","ok"],["Delivery due","25 Aug → 06 Sep","late"],["Installation support","20 Sep","ok"],["Warranty start","06 Sep 2026",""]],
+   text:`<h4>Clause 6 · Delivery</h4><p>Delivery to site shall be completed by <mark class="hl2">25 August 2026</mark>. Time is of the essence.</p>
+   <h4>Clause 7 · Price reduction for delay</h4><p>For delayed delivery, the Purchaser may recover <mark class="hl">0.5% of the order value per week of delay</mark>, <mark class="hl">capped at 5%</mark>.</p>
+   <h4>Clause 11 · Payment</h4><p><mark class="hl2">90% against delivery and GRN within 45 days</mark>, 10% on commissioning, against a Performance Bank Guarantee of 10% valid for 26 months.</p>`},
+  {id:"SC/SESL/ESG/2026/007",party:"Kavya Power Projects Pvt Ltd",side:"ap",kind:"Sub-contract · electrical BoS, Solar Park 10 MW",value:340.00,ldRate:1,ldCap:10,ret:5,delay:31,ms:[["Award","10 May","ok"],["33 kV line","30 Jul","ok"],["Commissioning","31 Aug → 01 Oct","late"],["EOT request","pending","now"]],
+   text:`<h4>Clause 12 · Completion</h4><p>The Sub-contractor shall complete and commission the works by <mark class="hl2">31 August 2026</mark>.</p>
+   <h4>Clause 13 · Liquidated damages</h4><p>Delay beyond the completion date attracts LD at <mark class="hl">1% of the Sub-contract Value per week</mark>, up to a <mark class="hl">ceiling of 10%</mark>, recoverable from running bills, the retention or the bank guarantee.</p>
+   <h4>Clause 13.3 · Extension of time</h4><p>An extension request with reasons must be raised <mark class="hl2">before LD is levied</mark>. The vendor has raised one on the portal: <i>"DISCOM bay approval delayed 18 days"</i>.</p>`},
+  {id:"EPC/SESL/NSP/2025/022",party:"Arasu Solar Power Pvt Ltd",side:"ar",kind:"Customer EPC · 4.2 MW rooftop + ground",value:1840.00,interest:18,credit:30,ms:[["Advance 10%","Nov 25","ok"],["Supply 60%","Feb–Mar 26","late"],["Commissioning 20%","May 26","late"],["PAC 10%","Sep 26","now"]],
+   text:`<h4>Clause 8 · Payment milestones</h4><p>10% advance, <mark class="hl2">60% against supply</mark>, 20% on commissioning and 10% on Provisional Acceptance, each <mark class="hl2">payable within 30 days</mark> of invoice.</p>
+   <h4>Clause 8.6 · Delayed payment</h4><p>Any amount not paid when due shall carry <mark class="hl">interest at 18% per annum</mark>, compounded monthly, from the due date until the date of payment.</p>
+   <h4>Clause 15 · Suspension</h4><p>If payments remain overdue beyond <mark class="hl">60 days</mark>, the Contractor may suspend O&amp;M support after 15 days' notice.</p>`},
+  {id:"EPC/SESL/KGE/2025/031",party:"Noyyal Green Energy",side:"ar",kind:"Customer EPC · 3 MW ground-mount",value:1280.00,interest:15,credit:45,ms:[["Advance","Aug 25","ok"],["Supply","Dec 25","late"],["Commissioning","Mar 26","late"]],
+   text:`<h4>Clause 7 · Terms of payment</h4><p>Invoices are <mark class="hl2">payable within 45 days</mark>.</p><h4>Clause 7.4 · Late payment</h4><p>Overdue amounts carry <mark class="hl">simple interest at 15% per annum</mark>.</p>`}
+];
+let cSel=0;
+function ldOf(c){const w=Math.ceil(c.delay/7);const pct=Math.min(w*c.ldRate,c.ldCap);return {w,pct,amt:c.value*pct/100}}
+RENDER.contracts = ()=>{
+  $("#view").innerHTML = `
+  <div class="head"><div><div class="eyebrow">Contract intelligence</div><h1>Contracts &amp; LD</h1>
+  <p>The agent reads every work order, PO term sheet and customer contract. It pulls out the clauses that move money: payment terms, LD, retention, interest and BG validity. It then applies them to every invoice and payment, so missed LD and late-payment interest stop being left on the table.</p></div>
+  <div class="row">${demoChip}</div></div>
+
+  <div class="grid g3">
+    <div class="card kpi ap"><div class="l">LD recoverable now (3 vendor contracts)</div><div class="v">${inr(sum(CONTRACTS.filter(c=>c.side==="ap").map(c=>ldOf(c).amt)))}</div><div class="s muted">held from the next payments</div></div>
+    <div class="card kpi ap"><div class="l">Retention to release in next 90 days</div><div class="v">${inr(35.84)}</div><div class="s muted">6 contracts · DLP ending</div></div>
+    <div class="card kpi ar"><div class="l">Interest claimable on customer contracts</div><div class="v">${inr(interestFor(845.49,18,30,270)+interestFor(448.91,15,45,270))}</div><div class="s muted">Arasu + Noyyal, at contract rates</div></div>
+  </div>
+
+  <div class="grid g-73">
+    <div class="card">
+      <div class="card-h"><h2 id="ctitle"></h2><span id="cside"></span></div>
+      <div id="ctl" class="tl"></div>
+      <div class="doc" id="cdoc" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <div class="eyebrow" style="margin-bottom:6px">Contracts</div>
+      <div class="scn" id="clist">${CONTRACTS.map((c,i)=>`<button class="${i===cSel?"on":""}" data-i="${i}"><b>${c.party}</b><span>${c.kind}</span></button>`).join("")}</div>
+      <hr class="s"><div id="ccalc"></div>
+    </div>
+  </div>`;
+  document.querySelectorAll("#clist button").forEach(b=>b.onclick=()=>{cSel=+b.dataset.i;RENDER.contracts()});
+  const c=CONTRACTS[cSel];
+  $("#ctitle").textContent=c.id; $("#cside").innerHTML=`<span class="tag ${c.side==="ap"?"t-ap":"t-ar"}">${c.side==="ap"?"Vendor contract":"Customer contract"}</span>`;
+  $("#ctl").innerHTML=c.ms.map(m=>`<div class="n ${m[2]}"><b>${m[0]}</b><div class="muted">${m[1]}</div></div>`).join("");
+  $("#cdoc").innerHTML=c.text+`<p class="small muted" style="margin-top:12px">Highlighted: amber = money the agent applies · teal = dates and terms it tracks.</p>`;
+  if(c.side==="ap"){
+    $("#ccalc").innerHTML=`<h3 style="margin-bottom:8px">LD calculator</h3>
+      <div class="lbl"><span>Delay (days)</span><b id="dv">${c.delay}</b></div><input type="range" class="range" id="dl" min="0" max="90" value="${c.delay}">
+      <div class="kv" style="margin-top:10px"><dt>Contract value</dt><dd>${inr(c.value)}</dd><dt>Rate</dt><dd>${c.ldRate}% / week, cap ${c.ldCap}%</dd><dt>Weeks (or part)</dt><dd id="dw"></dd><dt>LD %</dt><dd id="dp"></dd><dt>LD amount</dt><dd id="da" style="font-weight:600"></dd></div>
+      <div class="row" style="margin-top:12px"><button class="btn ap" id="ldgo">Hold LD on next payment</button></div>
+      <p class="note" style="margin-top:10px">${c.party==="Kavya Power Projects Pvt Ltd"?"An extension-of-time request is open. The agent holds the LD and sends the request to the Project Head with the DISCOM letter attached.":"The vendor gets a debit-note draft on the portal with the clause quoted, before the payment is made."}</p>`;
+    const upd=()=>{c.delay=+$("#dl").value;$("#dv").textContent=c.delay;const r=ldOf(c);$("#dw").textContent=r.w;$("#dp").textContent=r.pct.toFixed(1)+"%";$("#da").textContent=inr(r.amt)};
+    $("#dl").oninput=upd;upd();
+    $("#ldgo").onclick=()=>toast(`LD ${inr(ldOf(c).amt)} held for ${c.party} · debit note drafted`);
+  } else {
+    const amt = c.party.startsWith("Arasu")?845.49:448.91;
+    $("#ccalc").innerHTML=`<h3 style="margin-bottom:8px">Late-payment interest</h3>
+      <div class="kv"><dt>Overdue 6 m – 1 y (SAP)</dt><dd>${inr(amt)}</dd><dt>Contract rate</dt><dd>${c.interest}% p.a.</dd><dt>Credit period</dt><dd>${c.credit} days</dd><dt>Avg days past due</dt><dd>${270-c.credit}</dd><dt>Interest accrued</dt><dd style="font-weight:600">${inr(interestFor(amt,c.interest,c.credit,270))}</dd></div>
+      <div class="row" style="margin-top:12px"><a class="btn ar" href="#collect">Open in collections</a></div>
+      <p class="note" style="margin-top:10px">The overdue balance is real SAP data. The contract terms are illustrative until the company's signed contracts are loaded.</p>`;
+  }
+};
+function interestFor(amtL, rate, credit, ageDays){return amtL*rate/100*Math.max(0,ageDays-credit)/365}
+
+/* ---------- 5. Payment run (modelled open items: names, codes and amounts changed) ---------- */
+/* items: [sapDoc, vendorRef, po, grn, due(YYYY-MM-DD), amount ₹ lakh]. holds: [label, amount ₹ lakh, kind]. */
+const RUNV = [
+  {code:"335960",name:"Prabha Inverters India Pvt Ltd",note:"5 bills · GRN-backed · no deductions on file",items:[
+    ["5100334304","90000946","–","5-102960","2026-09-02",108.4204],["5100334301","90000917","–","5-102967","2026-09-02",108.4204],["5100334308","90000910","–","5-102968","2026-09-02",108.4204],["5100334305","90000913","–","5-102969","2026-09-02",108.4204],["5100334307","90000914","–","5-101438","2026-09-07",72.2803]],
+   holds:[], decision:"pay", why:"Due 2–7 Sep, matched to GRNs, nothing to withhold. Largest release in the run, so the Controller confirms cash."},
+  {code:"336233",name:"Vetri Contracts and Supplies LLP",note:"17 bills on 2 POs · none paid",items:[
+    ["5100337546…50","VCS/26-27/25–36","4500302982","5-146125…87","2026-07-25",76.2012],["5100337651…68","VCS/26-27/5–16","4500302215","5-103894…54","2026-08-22",30.5955]],
+   holds:[["LD on milestone M3 (illustrative contract)",2.58,"terms"]], decision:"pay",
+   why:"Overdue 39–67 days with no payment against any of the 17 bills. Find the blocker (approval or site sign-off), pay, and hold LD only if M3 was late."},
+  {code:"336633",name:"Sevvel Infra",note:"Invoice 7 + retention from invoice 6",items:[
+    ["5100337993","7","4500306799","5-102310","2026-08-27",25.3113]],
+   holds:[["Retention held: inv 6 (₹0.68 L) + inv 7 (₹0.61 L)",1.4808,"retention"],["ESI deducted pending challan (inv 7)",0.9289,"compliance"]], decision:"pay",
+   why:"SAP already shows the retention and ESI deductions. Pay the net ₹22.02 L; release ESI when the August challan is uploaded."},
+  {code:"333420",name:"Kalai Projects-TN",note:"70% paid via TReDS · 30% balances open",items:[
+    ["5100337797","KP-TN/2627/019","4500309993","5-146201","2026-07-29",11.9599],["5100337762","KP-TN/2627/016","4500306373","5-146254","2026-07-30",3.5694],["5100337765","KP-TN/2627/080","4500309243","5-146257","2026-07-30",0.8092]],
+   holds:[["Retention money and ESI holds on 34 items",12.1011,"retention"]], decision:"pay",
+   why:"The TReDS 70% tranche is cleared in SAP. Pay the 30% balances; retention and ESI stay held until their release conditions are met."},
+  {code:"333533",name:"Netra Links",note:"11 bills, all not yet due",items:[
+    ["5100334324","NETRA421/26-27","4500306717","5000014088","2026-10-08",2.94840],["5100334038","NETRA397/26-27","4500306443","5000014113","2026-10-11",0.758330],["5100334533","NETRA410/26-27","4500306443","5000011025","2026-10-19",0.9946242],["5100334464","NETRA459/26-27","4500306717","5000011251","2026-10-24",4.10435],["5100334810","NETRA474/26-27","4500306443","5000018089","2026-10-26",0.1991193],["5100334811","NETRA489/26-27","4500306971","5000018760","2026-10-28",0.1591],["5100334818","NETRA491/26-27","4500306430","5000018796","2026-10-28",1.495118],["5100334883","NETRA427/26-27","4500306892","5000018439","2026-10-28",0.1437],["5100334422","NETRA428/26-27","–","5-101570","2026-10-29",1.264487],["5100334429","NETRA461/26-27","–","5-100712","2026-10-29",0.01848],["5100334893","NETRA496/26-27","4500306717","5000018852","2026-10-30",2.5460]],
+   holds:[], decision:"pay", why:"Pays only what falls due inside the run window; the rest moves to the run that covers its due date. Confirm MSME status (Udyam) so the 45-day rule is tracked."},
+  {code:"335933",name:"Sakthi Steel Profiles Pvt Ltd",note:"27 bills on 4 POs · also a customer",items:[
+    ["5100332736…11","SSP/10376, 10409, 10528","4500309796","5000079353…210","2026-03-31",95.3550],["5100333316…","SSP/10533 + 22 more","4500309796 / 18293 / 19059 / 18892","5000079400 + more","2026-04-02",445.6241]],
+   holds:[["Contra: Sakthi owes Suryam ₹6.93 Cr as a customer",540.979,"contra"]], decision:"hold",
+   why:"Don't pay cash: Suryam owes Sakthi ₹4.71 Cr and Sakthi owes Suryam ₹6.93 Cr. Net them off with a contra entry once Sakthi confirms its balance."}
+];
+const ACTIONS0 = [
+  {id:"a1",t:"Contra set-off with Sakthi Steel Profiles: ₹5.41 Cr payable vs ₹7.97 Cr receivable",who:"Finance Controller",type:"Clean the ledger",real:true},
+  {id:"a2",t:"Clear a stray ₹4,574 Sakthi receipt open since Jul-2025 (doc 0100334546)",who:"AP executive",type:"Clean the ledger",real:true},
+  {id:"a3",t:"Adjust ₹26.02 Cr of supplier advances (84 vendors) against their open bills; ₹1.04 Cr is with third parties",who:"AP manager",type:"Clean the ledger",real:true},
+  {id:"a4",t:"Vetri: 17 bills overdue with no payment. Find and clear the blocker (approval or site sign-off)",who:"Project manager, Vellakoil",type:"Unblock",real:false},
+  {id:"a5",t:"Sevvel Infra & Kalai: get the August ESI challans uploaded to release ESI holds",who:"Vendor (Meera follows up)",type:"Vendor document",real:true},
+  {id:"a6",t:"Set release dates for retention held on Kalai (₹12.10 L) and Sevvel (₹1.48 L)",who:"AP executive",type:"Retention",real:true},
+  {id:"a7",t:"Netra Links: confirm MSME (Udyam) status so the 45-day clock is tracked",who:"Vendor (Meera follows up)",type:"Vendor document",real:false}
+];
+let RUN = {cad:"fortnight", no:1, closed:[], actions:ACTIONS0.map(a=>({...a,done:false,carried:0})), carried:{}, dec:{}};
+const RUN_START = new Date("2026-10-01");
+function runEnd(){const d=new Date(RUN_START);if(RUN.cad==="fortnight"){d.setDate(d.getDate()+15*RUN.no-1)}else{d.setMonth(d.getMonth()+RUN.no);d.setDate(0)}return d}
+function runStartD(){const d=new Date(RUN_START);if(RUN.cad==="fortnight"){d.setDate(d.getDate()+15*(RUN.no-1))}else{d.setMonth(d.getMonth()+RUN.no-1)}return d}
+const fmtD=d=>d.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
+function vendorRun(v){
+  const end=runEnd(); const inRun=v.items.filter(i=>new Date(i[4])<=end && !(RUN.closed.includes(v.code+i[0])));
+  const later=v.items.filter(i=>new Date(i[4])>end);
+  const gross=sum(inRun.map(i=>i[5])); const holdAmt=sum(v.holds.filter(h=>h[2]==="terms").map(h=>h[1]));
+  const dec=RUN.dec[v.code]||v.decision; const pay=dec==="hold"?0:Math.max(0,gross-holdAmt);
+  return {inRun,later,gross,pay,dec,overdue:inRun.filter(i=>new Date(i[4])<new Date("2026-09-30")).length};
+}
+RENDER.payrun = ()=>{
+  const end=runEnd(), st=runStartD();
+  const rows=RUNV.map(v=>({v,r:vendorRun(v)})).filter(x=>x.r.inRun.length||(x.v.holds.length&&!(x.v.code==="335933"&&RUN.contraDone)));
+  const tot={gross:sum(rows.map(x=>x.r.gross)),pay:sum(rows.map(x=>x.r.pay)),held:sum(rows.map(x=>x.r.gross-x.r.pay)),later:sum(RUNV.map(v=>sum(vendorRun(v).later.map(i=>i[5]))))};
+  const open=RUN.actions.filter(a=>!a.done), carried=RUN.actions.filter(a=>a.carried>0&&!a.done);
+  $("#view").innerHTML = `
+  <div class="head"><div><div class="eyebrow">Payment run ${RUN.no} · ${RUN.cad==="fortnight"?"fortnightly":"monthly"} · ${fmtD(st)} – ${fmtD(end)}</div><h1>What's due this run</h1>
+  <p>Every vendor with something falling due, with the POs, GRNs and invoices behind it, what to withhold and why, and the internal clean-up to do before money goes out. Anything not resolved carries into the next run automatically, with a count of how many runs it has waited.</p></div>
+  <div class="row"><div class="seg" id="cad"><button data-c="fortnight" class="${RUN.cad==="fortnight"?"on":""}">Fortnightly</button><button data-c="month" class="${RUN.cad==="month"?"on":""}">Monthly</button></div>${realChip}</div></div>
+
+  <div class="grid g4">
+    <div class="card kpi ap"><div class="l">Falling due by ${fmtD(end)}</div><div class="v">${inr(tot.gross)}</div><div class="s muted">${rows.length} vendors shown · incl. overdue</div></div>
+    <div class="card kpi ap"><div class="l">Proposed to pay</div><div class="v">${inr(tot.pay)}</div><div class="s muted">after holds and contra</div></div>
+    <div class="card kpi neu"><div class="l">Held back</div><div class="v" style="color:var(--warn)">${inr(tot.held)}</div><div class="s muted">each with a reason and an owner</div></div>
+    <div class="card kpi neu"><div class="l">Internal actions open</div><div class="v">${open.length}</div><div class="s muted">${carried.length?carried.length+" carried from earlier runs":"before release"}</div></div>
+  </div>
+
+  <div class="card"><div class="card-h"><h2>Vendors in this run</h2><span class="small muted">Click a vendor for its invoices, POs and GRNs · real SAP items for 6 sample vendors</span></div>
+    <div class="tbl"><table><thead><tr><th>Vendor</th><th class="n">Due in run</th><th>Withhold / terms</th><th class="n">Pay now</th><th>Decision</th></tr></thead><tbody id="runb">
+    ${rows.map(({v,r})=>`<tr class="click" data-c="${v.code}"><td><b>${v.name}</b><div class="small muted"><span class="mono">${v.code}</span> · ${v.note}${r.overdue?` · <span style="color:var(--bad)">${r.overdue} overdue</span>`:""}${RUN.carried[v.code]?` · <span class="tag t-warn">carried ×${RUN.carried[v.code]}</span>`:""}</div></td>
+      <td class="n">${inr(r.gross)}${r.later.length?`<div class="small muted">+${inr(sum(r.later.map(i=>i[5])))} in later runs</div>`:""}</td>
+      <td>${v.holds.length?v.holds.map(h=>`<div class="small"><span class="tag ${h[2]==="contra"?"t-info":h[2]==="terms"?"t-ap":h[2]==="compliance"?"t-bad":"t-mute"}">${h[2]}</span> ${h[0]} · ${inr(h[1])}</div>`).join(""):'<span class="small muted">Nothing to withhold</span>'}</td>
+      <td class="n"><b>${inr(r.pay)}</b></td>
+      <td><div class="seg dec" data-c="${v.code}"><button data-d="pay" class="${r.dec==="pay"?"on":""}">Pay</button><button data-d="hold" class="${r.dec==="hold"?"on":""}">Hold</button></div></td></tr>
+      <tr class="det" data-for="${v.code}" hidden><td colspan="5"><div class="small" style="margin-bottom:6px">${v.why}</div>
+        <div class="tbl"><table><thead><tr><th>SAP doc</th><th>Vendor invoice</th><th>PO</th><th>GRN</th><th>Due</th><th class="n">Amount</th><th>Run</th></tr></thead><tbody>
+        ${v.items.map(i=>`<tr><td class="mono">${i[0]}</td><td class="mono">${i[1]}</td><td class="mono">${i[2]}</td><td class="mono">${i[3]}</td><td>${fmtD(new Date(i[4]))}${new Date(i[4])<new Date("2026-09-30")?' <span class="tag t-bad">overdue</span>':""}</td><td class="n">${inr(i[5])}</td><td>${new Date(i[4])<=end?'<span class="tag t-good">this run</span>':'<span class="tag t-mute">later</span>'}</td></tr>`).join("")}
+        </tbody></table></div></td></tr>`).join("")}
+    </tbody><tfoot><tr><td>Total</td><td class="n">${inr(tot.gross)}</td><td></td><td class="n">${inr(tot.pay)}</td><td></td></tr></tfoot></table></div>
+  </div>
+
+  <div class="grid g-73">
+    <div class="card"><div class="card-h"><h2>Internal actions before release</h2><span class="small muted">Tick when done · open items carry to the next run</span></div>
+      <div class="feed" id="acts">${RUN.actions.map(a=>`<label class="it" style="grid-template-columns:22px minmax(0,1fr) auto;cursor:pointer"><input type="checkbox" class="chk" data-a="${a.id}" ${a.done?"checked":""}><div><b style="${a.done?"text-decoration:line-through;opacity:.6":""}">${a.t}</b><div class="small muted">${a.type} · ${a.who}${a.real?"":" · illustrative"}</div></div><div>${a.carried?`<span class="tag t-warn">carried ×${a.carried}</span>`:""}</div></label>`).join("")}</div>
+    </div>
+    <div class="card"><h2 style="margin-bottom:8px">Close this run</h2>
+      <p class="small muted">Releases the "Pay" lines for approval to pay. Held vendors and open actions roll into run ${RUN.no+1} with their history, so nothing gets forgotten between runs.</p>
+      <div class="kv" style="margin:12px 0"><dt>To release</dt><dd>${inr(tot.pay)}</dd><dt>Held, carrying forward</dt><dd>${inr(tot.held)}</dd><dt>Actions carrying forward</dt><dd>${open.length}</dd><dt>Next run covers</dt><dd>to ${fmtD((()=>{const s=RUN.no;RUN.no++;const e=runEnd();RUN.no=s;return e})())}</dd></div>
+      <div class="row"><button class="btn ap" id="closerun">Close run ${RUN.no} &amp; carry forward</button><button class="btn" id="resetrun">Start over</button></div>
+      <p class="note" style="margin-top:12px">Release goes to approval to pay (AP Manager → Controller → CFO), then to the company's existing its banks upload batches. the company's September 2025 vendor payments ran through regular bank upload batches. We don't change that.</p>
+    </div>
+  </div>`;
+  document.querySelectorAll("#cad button").forEach(b=>b.onclick=()=>{RUN.cad=b.dataset.c;RENDER.payrun();addWhy("payrun")});
+  document.querySelectorAll("#runb tr.click").forEach(tr=>tr.onclick=e=>{if(e.target.closest(".dec"))return;const d=document.querySelector(`#runb tr.det[data-for="${tr.dataset.c}"]`);d.hidden=!d.hidden});
+  document.querySelectorAll(".dec button").forEach(b=>b.onclick=e=>{e.stopPropagation();RUN.dec[b.parentElement.dataset.c]=b.dataset.d;RENDER.payrun();addWhy("payrun")});
+  document.querySelectorAll("#acts input").forEach(c=>c.onchange=()=>{RUN.actions.find(a=>a.id===c.dataset.a).done=c.checked;RENDER.payrun();addWhy("payrun")});
+  $("#closerun").onclick=()=>{
+    const rel=tot.pay; const a1=RUN.actions.find(a=>a.id==="a1");
+    if(a1&&a1.done){RUN.contraDone=true;RUNV.find(v=>v.code==="335933").items.forEach(i=>RUN.closed.push("335933"+i[0]))}
+    rows.forEach(({v,r})=>{ if(r.dec==="pay") r.inRun.forEach(i=>RUN.closed.push(v.code+i[0])); else RUN.carried[v.code]=(RUN.carried[v.code]||0)+1; });
+    RUN.actions=RUN.actions.filter(a=>!a.done).map(a=>({...a,carried:a.carried+1}));
+    RUN.no++; RUN.dec={}; RENDER.payrun(); addWhy("payrun"); toast(`Run closed: ${inr(rel)} sent for approval to pay${RUN.contraDone?" · Sakthi ₹5.41 Cr settled by contra":""} · open items carried to run ${RUN.no}`);
+  };
+  $("#resetrun").onclick=()=>{RUN={cad:RUN.cad,no:1,closed:[],actions:ACTIONS0.map(a=>({...a,done:false,carried:0})),carried:{},dec:{}};RENDER.payrun();addWhy("payrun")};
+};
+
+/* ---------- Vendor adoption: changing vendor behaviour ---------- */
+RENDER.adoption = ()=>{
+  const runs=["Run 1","Run 2","Run 3","Run 4","Run 5","Run 6"];
+  const m=[["Invoices arriving via portal / WhatsApp",[18,35,52,66,78,86],"%",true],["Unresolved items carried forward",[41,33,24,17,12,9],"",false],["\"Where is my payment?\" calls",[120,85,56,38,24,18],"",false],["MSME bills paid within 45 days",[64,78,88,95,98,100],"%",true],["Days from GRN to invoice received",[19,14,10,7,5,4],"",false]];
+  const spark=(vals,good)=>{const mx=Math.max(...vals),mn=Math.min(...vals);const pts=vals.map((v,i)=>`${(i/(vals.length-1)*100).toFixed(1)},${(28-((v-mn)/((mx-mn)||1))*24).toFixed(1)}`).join(" ");return `<svg viewBox="0 0 100 30" preserveAspectRatio="none" style="width:100%;height:32px"><polyline points="${pts}" fill="none" stroke="${good?"var(--good)":"var(--ar)"}" stroke-width="2" vector-effect="non-scaling-stroke"/><circle cx="100" cy="${(28-((vals[vals.length-1]-mn)/((mx-mn)||1))*24).toFixed(1)}" r="2.5" fill="${good?"var(--good)":"var(--ar)"}"/></svg>`};
+  $("#view").innerHTML = `
+  <div class="head"><div><div class="eyebrow">The practice, not just the software</div><h1>Getting vendors to upload</h1>
+  <p>Software only works if vendors use it. Vendors change when the new way is easier, pays faster and is the only way into the payment run. the company's payables are concentrated: the top 15 suppliers plus the TReDS balance hold about three-quarters of the ₹51.90 Cr of dues. So start there.</p></div></div>
+
+  <div class="grid g2">
+    <div class="card"><h2 style="margin-bottom:10px">Make it easy</h2><ol class="jr">
+      ${[["WhatsApp first","Forward the invoice PDF to Suryam's WhatsApp number. No login, no app. Tamil or English."],["Pre-filled from the PO and GRN","The vendor gets \"GRN 5000018852 received, confirm invoice\" and only attaches the PDF. Nothing to type."],["Meera calls to help","A first call to onboard, reminders when a GRN has no invoice, and a Tamil helpline when stuck."],["Status without asking","Every upload shows where it is: matched, with which approver, which run, paid with UTR."]].map((s,i)=>`<li><span class="jn">${i+1}</span><div><b>${s[0]}</b><p class="small muted">${s[1]}</p></div><span></span></li>`).join("")}
+    </ol></div>
+    <div class="card"><h2 style="margin-bottom:10px">Make it worth it</h2><ol class="jr">
+      ${[["A published run calendar","Runs on the 1st and 16th. Uploaded and matched by the cut-off means paid in that run. Certainty is the biggest reward for a small vendor."],["Faster money for uploaders","Uploaded, matched invoices can be discounted early through TReDS, which Suryam already uses, or paid early for a small discount."],["One rule from the CFO","From a set date, only uploaded invoices enter the payment run. Emailed invoices get an auto-reply with the upload link: gentle for 60 days, then firm."],["A vendor scorecard","Upload on time, documents complete (ESI challan, Udyam, PBG). This feeds procurement's vendor rating and future POs."]].map((s,i)=>`<li><span class="jn" style="background:var(--good)">${i+1}</span><div><b>${s[0]}</b><p class="small muted">${s[1]}</p></div><span></span></li>`).join("")}
+    </ol></div>
+  </div>
+
+  <div class="card"><div class="card-h"><h2>Roll-out in waves</h2><span class="small muted">Value first, then breadth</span></div>
+    <div class="tl">${[["Wave 1 · weeks 1–4","Top 15 suppliers (most of the value): personal onboarding, Meera plus a visit","ok"],["Wave 2 · weeks 5–8","Next 80 vendors: WhatsApp invite, onboarding call","now"],["Wave 3 · weeks 9–12","Remaining ~350: self-serve, the CFO rule applies",""],["Steady state","No upload, no run · scorecard live",""]].map(s=>`<div class="n ${s[2]}" style="flex-basis:170px"><b>${s[0]}</b><div class="muted">${s[1]}</div></div>`).join("")}</div>
+  </div>
+
+  <div class="card"><div class="card-h"><h2>Showing the value of the practice, run by run</h2><span class="chip src-demo">Targets, illustrative</span></div>
+    <div class="grid g3">${m.map(x=>`<div><div class="lbl"><span>${x[0]}</span><b>${x[1][0]}${x[2]} → ${x[1][x[1].length-1]}${x[2]}</b></div>${spark(x[1],x[3])}<div class="small muted">${runs[0]} → ${runs[runs.length-1]}</div></div>`).join("")}
+      <div><div class="lbl"><span>Ledger cleaned (contra, advances, stray debits)</span><b>₹5.41 Cr → ₹31.32 Cr</b></div><p class="small muted">Sakthi contra in run 1; then working through ₹26.02 Cr of supplier advances.</p></div></div>
+    <p class="note" style="margin-top:12px">These six numbers are the scorecard Suryam's CFO reviews after every run. The first run's figures come from SAP and call logs; the targets are what we commit to in the pilot.</p>
+  </div>`;
+};
+
+/* ---------- 6. Customer portal ---------- */
+RENDER.customer = ()=>{
+  const n=REAL.arTop.find(r=>r[0]==="103985"); const tot=sum(n[2]);
+  const inv=[["332078330790","14 Feb 2026","Supply – modules (60% milestone)",412.40,"6 m – 1 y"],["332078330765","02 Mar 2026","Supply – inverters & BoS",386.10,"6 m – 1 y"],["332078330409","21 Mar 2026","Supply – balance",173.33,"6 m – 1 y"],["332075333463","28 May 2026","Commissioning (20%)",330.12,"< 6 months"],["332075333107","18 Jun 2026","O&M Q1",11.84,"< 6 months"],["332075333869","24 Sep 2026","PAC (10%), net of advance",173.50,"< 6 months"]];
+  $("#view").innerHTML = `
+  <div class="head"><div><div class="eyebrow">What a customer sees · logged in as Arasu Solar Power Pvt Ltd</div><h1>Customer portal</h1>
+  <p>Customers see their statement, invoices, milestone certificates and interest in one place. They can pay, upload TDS certificates or raise a dispute, so collections no longer depends on chasing people on the phone.</p></div>
+  <div class="row"><span class="chip src-real">Balance &amp; ageing: SAP</span>${demoChip}</div></div>
+
+  <div class="grid g4">
+    <div class="card kpi ar"><div class="l">Outstanding</div><div class="v">${inr(tot)}</div><div class="s muted">${n[3]} open items</div></div>
+    <div class="card kpi ar"><div class="l">Overdue more than 6 months</div><div class="v" style="color:var(--bad)">${inr(n[2][1])}</div><div class="s muted">past the 30-day terms</div></div>
+    <div class="card kpi ar"><div class="l">Interest accrued @ 18%</div><div class="v">${inr(interestFor(n[2][1],18,30,270))}</div><div class="s muted">clause 8.6 · waived if paid in 7 days</div></div>
+    <div class="card kpi neu"><div class="l">Your virtual account</div><div class="v mono" style="font-size:1.05rem;padding-top:8px">SURY 0011 4730</div><div class="s muted">HDFC · IFSC HDFC0000082 · auto-matched</div></div>
+  </div>
+
+  <div class="grid g-73">
+    <div class="card">
+      <div class="card-h"><h2>Statement of account</h2><div class="row"><button class="btn ar" id="paynow">Pay ₹4.35 Cr now</button></div></div>
+      <div class="tbl"><table><thead><tr><th></th><th>Invoice</th><th>Date</th><th>For</th><th class="n">Open</th><th>Age</th></tr></thead><tbody>
+        ${inv.map((r,i)=>`<tr><td><input type="checkbox" class="chk" ${i<2?"checked":""} aria-label="Select ${r[0]}"></td><td class="mono">${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td class="n">${inr(r[3])}</td><td><span class="tag ${r[4]==="< 6 months"?"t-mute":"t-bad"}">${r[4]}</span></td></tr>`).join("")}
+        <tr><td></td><td class="mono">PI/25-26/022</td><td>05 Nov 2025</td><td>Proforma · 10% advance <span class="tag t-good">Paid · tax invoice issued on receipt</span></td><td class="n">–</td><td><span class="tag t-mute">Settled</span></td></tr>
+      </tbody><tfoot><tr><td></td><td colspan="3">Total (matches SAP for customer 103985)</td><td class="n">${inr(sum(inv.map(r=>r[3])))}</td><td></td></tr></tfoot></table></div>
+      <p class="small muted" style="margin-top:6px">The total and the split by age are real SAP figures. The invoice-level split and descriptions are illustrative.</p>
+    </div>
+    <div class="card">
+      <h2 style="margin-bottom:10px">Do it yourself</h2>
+      <div class="scn">
+        <button id="tds"><b>Upload TDS certificate (Form 16A)</b><span>Q2 FY27 · ₹3.58 L is pending credit</span></button>
+        <button id="disp"><b>Raise a dispute on an invoice</b><span>Goes to the project manager with a 5-day SLA</span></button>
+        <button id="cert"><b>Download the commissioning certificate</b><span>Signed 28 May 2026 · CEIG approval attached</span></button>
+        <button id="ptp"><b>Promise a payment date</b><span>Stops reminders until that date</span></button>
+      </div>
+      <hr class="s">
+      <div class="eyebrow" style="margin-bottom:6px">Project milestones</div>
+      <div class="tl">${CONTRACTS[3].ms.map(m=>`<div class="n ${m[2]}"><b>${m[0]}</b><div class="muted">${m[1]}</div></div>`).join("")}</div>
+    </div>
+  </div>`;
+  $("#paynow").onclick=()=>toast("Payment link sent · UPI / NEFT to virtual account SURY 0011 4730");
+  $("#tds").onclick=()=>toast("Form 16A read: ₹3.58 L matched with 26AS");
+  $("#disp").onclick=()=>toast("Dispute logged on 332078330409 · project manager notified");
+  $("#cert").onclick=()=>toast("Commissioning certificate shared (demo)");
+  $("#ptp").onclick=()=>toast("Promise to pay: ₹4.35 Cr on 10 Dec 2026 · reminders paused");
+};
+
+/* ---------- 7. Collections & interest ---------- */
+let COL = {rate:12, credit:30, excl:true, real:25};
+RENDER.collect = ()=>{
+  const ar=REAL.ar; const vals=ar.buckets.map(b=>b[1]);
+  $("#view").innerHTML = `
+  <div class="head"><div><div class="eyebrow">Accounts receivable · SES · as at ${REAL.asAt}</div><h1>Collections &amp; interest</h1>
+  <p>Every customer gets a risk score and a next action. Reminders go by email, then WhatsApp, then a voice call, then to sales or legal. Late-payment interest is calculated from each contract and raised as a debit note for a person to approve.</p></div>
+  <div class="row">${realChip}</div></div>
+
+  <div class="card"><div class="card-h"><h2>Receivables by age</h2><span class="small muted">${inr(ar.net)} net · ${ar.withDues} customers with dues</span></div>
+    ${stackBar(vals,AR_COL)}${legend(AR_LBL,AR_COL,vals)}
+    <p class="small muted" style="margin-top:8px">Within this, ${inr(ar.ic)} is intercompany and ${inr(ar.rp)} is related party. Munshi has tagged ${inr(ar.ecl)} as needing an ECL provision.</p>
+  </div>
+
+  <div class="grid g-73">
+    <div class="card">
+      <div class="card-h"><h2>Who to chase, in order</h2><span class="small muted">Top customers, excluding group companies</span></div>
+      <div class="tbl"><table><thead><tr><th>Customer</th><th class="n">&lt; 6 m</th><th class="n">&gt; 6 m</th><th>Risk</th><th>Next action</th></tr></thead><tbody>
+        ${REAL.arTop.map(r=>{const o=sum(r[2].slice(1)),y=sum(r[2].slice(2));const risk=y>0?["High","t-bad"]:o>0?["Medium","t-warn"]:["Low","t-good"];
+          const act=r[4].startsWith("Also")?"Propose contra set-off":r[4].includes("BG")?"Check BG validity · legal notice":y>0?"Sales head call + legal notice draft":o>0?"Voice agent call · interest debit note":"WhatsApp statement on day 25";
+          return `<tr><td>${r[1]}<div class="small muted mono">${r[0]}</div></td><td class="n">${inr(r[2][0])}</td><td class="n" style="${o>0?"color:var(--bad);font-weight:600":""}">${inr(o)}</td><td><span class="tag ${risk[1]}">${risk[0]}</span></td><td class="small">${act}</td></tr>`}).join("")}
+      </tbody></table></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>Interest on late payment</h2>${demoChip}</div>
+      <div class="lbl"><span>Interest rate (contract)</span><b id="rv"></b></div><input type="range" class="range" id="rr" min="6" max="24" step="1" value="${COL.rate}">
+      <div class="lbl" style="margin-top:8px"><span>Credit period</span><b id="cv"></b></div><input type="range" class="range" id="cr" min="0" max="90" step="15" value="${COL.credit}">
+      <label class="row small" style="margin-top:8px"><input type="checkbox" class="chk" id="ex" ${COL.excl?"checked":""}> Leave out intercompany &amp; related parties</label>
+      <hr class="s">
+      <div class="eyebrow">Interest accrued on the company's overdue receivables</div>
+      <div class="big" id="intv" style="color:var(--ar)"></div>
+      <div class="small muted" id="intb"></div>
+      <p class="note" style="margin-top:10px">Worked out on the real ageing using the midpoint of each bucket. The rate and credit period are assumptions until the contracts are read. Most customers will pay rather than accept the interest, so this figure is leverage first and income second.</p>
+    </div>
+  </div>
+
+  <div class="card"><div class="card-h"><h2>Reminder ladder</h2><span class="small muted">The same ladder runs for vendors who have not submitted invoices</span></div>
+    <div class="tl">${[["Day −5","Statement on WhatsApp + email","ok"],["Day 0","Due-date reminder","ok"],["Day +7","Voice agent call","now"],["Day +15","Interest debit note + call","late"],["Day +30","Sales head + suspension notice",""],["Day +60","Legal notice draft / BG invoke",""]].map(s=>`<div class="n ${s[2]}"><b>${s[0]}</b><div class="muted">${s[1]}</div></div>`).join("")}</div>
+  </div>`;
+  const upd=()=>{COL.rate=+$("#rr").value;COL.credit=+$("#cr").value;COL.excl=$("#ex").checked;
+    $("#rv").textContent=COL.rate+"% p.a.";$("#cv").textContent=COL.credit+" days";
+    const mid=[90,270,540,900,1200];let tot=0;const parts=[];
+    vals.forEach((v,i)=>{const amt=COL.excl?v-ar.rpB[i]-ar.icB[i]:v;const x=interestFor(amt,COL.rate,COL.credit,mid[i]);tot+=x;parts.push(AR_LBL[i]+" "+inr(x))});
+    $("#intv").textContent=inr(tot);$("#intb").textContent=parts.join(" · ");COL.total=tot};
+  ["rr","cr","ex"].forEach(id=>$("#"+id).addEventListener("input",upd));upd();
+};
+
+/* ---------- 8. Voice agent ---------- */
+/* Each line: [who, text, englishTranslation|null, lang]. who: agent | them | sys. lang: "ta" or "en". */
+const NOYYAL_INT = interestFor(448.91,15,45,270);
+const CALLS = {
+  vinv:{t:"Vendor: invoice not sent",s:"Kalai Projects-TN · GRN booked, no invoice for 27 days · Tamil",side:"ap",dir:"Outbound",to:"Rahul, accounts · Kalai Projects-TN, Coimbatore",lines:[
+    ["sys","Outbound call · Tamil + English · AI disclosed · recorded with consent"],
+    ["agent","Hello, good morning! Rahul sir-ஆ? நான் மீரா, SURYAM accounts team-ல இருந்து AI assistant பேசுறேன். ஒரு நிமிஷம் பேசலாமா?","Hello, good morning! Is this Rahul sir? I'm Meera, the AI assistant from Suryam's accounts team. Do you have a minute?","ta"],
+    ["them","ஆமா மேடம், சொல்லுங்க.","Yes madam, go ahead.","ta"],
+    ["agent","Thank you sir. PO 4500309993-க்கு நவம்பர் 3-ஆம் தேதி எங்க stores-ல GRN போட்டாச்சு. ஆனா அதுக்கான invoice இன்னும் எங்களுக்கு வரல.","Thank you sir. Our stores booked the GRN against PO 4500309993 on 3 November, but we haven't received the invoice yet.","ta"],
+    ["them","ஓ அப்படியா? DC நம்ம site engineer கிட்ட தான் இருக்கு மேடம். அவர் sign பண்ணி அனுப்பல போல.","Oh, is it? Our site engineer has the DC, madam. I think he hasn't signed and sent it.","ta"],
+    ["agent","பரவாயில்ல sir. இந்த வாரத்துக்குள்ள invoice வந்துட்டா டிசம்பர் 4 payment run-லயே சேர்த்துடலாம். Upload link-ஐ உங்க WhatsApp-க்கு இப்போ அனுப்பறேன். PO, GRN எல்லாம் already fill ஆகியிருக்கும், PDF மட்டும் attach பண்ணா போதும்.","No problem sir. If the invoice comes in this week, we can put it in the 4 December payment run. I'm sending the upload link to your WhatsApp now. The PO and GRN are already filled in, so you only need to attach the PDF.","ta"],
+    ["them","சரி மேடம், நாளைக்குள்ள upload பண்ணிடறேன்.","OK madam, I'll upload it by tomorrow.","ta"],
+    ["agent","சூப்பர் sir. நாளைக்கு சாயங்காலம் ஒரு தடவ check பண்றேன், வரலைன்னா மட்டும் call பண்றேன். நன்றி sir, நல்ல நாளா இருக்கட்டும்!","Great, sir. I'll check tomorrow evening and call only if it hasn't arrived. Thank you sir, have a good day!","ta"],
+    ["sys","Logged on vendor 333420 · follow-up 1 Dec, 6 pm · no person needed"]]},
+  vhelp:{t:"Vendor helpline: escalation",s:"Sevvel Infra calls in · short payment, wants to escalate · Tamil",side:"ap",dir:"Inbound",to:"Karthik, owner · Sevvel Infra (caller ID matched to vendor 336633)",lines:[
+    ["sys","Inbound · vendor helpline 1800-XXX-XXXX · caller ID matched: Sevvel Infra (336633)"],
+    ["agent","வணக்கம்! SURYAM vendor helpline. நான் மீரா, AI assistant. Sevvel Infra-ல இருந்து Karthik sir தானே பேசுறீங்க?","Hello! SURYAM vendor helpline. I'm Meera, an AI assistant. Is this Karthik sir from Sevvel Infra?","ta"],
+    ["them","ஆமா. Invoice 7-க்கு payment வந்துச்சு, ஆனா amount கம்மியா இருக்கு. என்ன ஆச்சுன்னு யாருமே சொல்ல மாட்டேங்கறாங்க.","Yes. Payment came for invoice 7, but the amount is short. Nobody will tell me what happened.","ta"],
+    ["agent","புரியுது sir, sorry for the trouble. Invoice 7-ல ரெண்டு deduction இருக்கு. ஒண்ணு, work order clause 9 படி 5% retention. ரெண்டு, August ESI challan upload ஆகாததால ESI deduction. ரெண்டுமே உங்க portal-ல breakdown-ஆ இருக்கு.","I understand, sir, sorry for the trouble. Invoice 7 has two deductions. One is 5% retention under clause 9 of the work order. The other is an ESI deduction, because the August ESI challan wasn't uploaded. Both are broken down on your portal.","ta"],
+    ["them","ESI challan நாங்க mail-ல அனுப்பிட்டோம்மா. இது சரியில்ல. Escalate பண்ணுங்க.","We already sent the ESI challan by email. This isn't right. Please escalate it.","ta"],
+    ["agent","கண்டிப்பா sir. Escalation ticket ESC-2611-0142 raise பண்ணிட்டேன். AP Manager-க்கு போயிருக்கு, 48 மணி நேரத்துக்குள்ள பதில் வரும். Challan-ஐ portal-ல upload பண்ணிட்டா ESI amount அடுத்த payment run-ல release ஆகும்.","Of course, sir. I've raised escalation ticket ESC-2611-0142. It has gone to the AP Manager, and you'll get an answer within 48 hours. If you upload the challan on the portal, the ESI amount will be released in the next payment run.","ta"],
+    ["them","சரி. Ticket number SMS பண்ணுங்க.","OK. Send me the ticket number by SMS.","ta"],
+    ["agent","இப்போவே அனுப்பறேன் sir. வேற ஏதாவது help வேணுமா?","Sending it now, sir. Is there anything else I can help with?","ta"],
+    ["them","இல்ல, அவ்வளவுதான். Thanks.","No, that's all. Thanks.","ta"],
+    ["sys","Ticket ESC-2611-0142 → AP Manager · SLA 48 h · SMS sent · summary on the vendor's timeline"]]},
+  vld:{t:"Vendor: delay and LD",s:"Kavya Power Projects · commissioning 31 days late · English",side:"ap",dir:"Outbound",to:"Prakash, project manager · Kavya Power Projects",lines:[
+    ["sys","Outbound call · English · AI disclosed · recorded with consent"],
+    ["agent","Hi Prakash, this is Meera, the AI assistant from Suryam's accounts team. Is now a good time? It's about the Solar Park 10 MW electrical package.","Hi Prakash, this is Meera, the AI assistant from Suryam's accounts team. Is now a good time? It's about the Solar Park 10 MW electrical package.","en"],
+    ["them","Yes, go ahead. We commissioned it on the first of October.","","en"],
+    ["agent","Thanks. The contract date was 31 August, so that's 31 days late. Under clause 13, LD is 1% a week, so it comes to 5%, which is 14.79 lakh rupees off the next payment.","","en"],
+    ["them","But that delay wasn't ours. The DISCOM bay approval came in 18 days late.","","en"],
+    ["agent","That makes sense, and the contract allows for it. Clause 13.3 lets you request an extension of time before LD is applied. I can see you've opened one on the portal. Could you attach the DISCOM letter there? I'll hold the 14.79 lakh, not deduct it, until the project head decides.","","en"],
+    ["them","Okay, I'll upload the letter by Wednesday.","","en"],
+    ["agent","Perfect. Your other bills are cleared for this week's run; only the LD amount is on hold. I'll send you a short summary on WhatsApp now.","","en"],
+    ["sys","EOT request + recording sent to Project Head, ESG · ₹14.79 L held, not deducted"]]},
+  cptp:{t:"Customer: collection call",s:"Arasu Solar · "+inr(845.49)+" older than 6 months · English",side:"ar",dir:"Outbound",to:"Lakshmi, finance · Arasu Solar Power",lines:[
+    ["sys","Outbound call · English · AI disclosed · recorded with consent"],
+    ["agent","Good afternoon Ms. Lakshmi, this is Meera, the AI assistant from Suryam's accounts team. Do you have two minutes? It's about your 4.2 MW project account.","","en"],
+    ["them","Sure, tell me.","","en"],
+    ["agent","There's 8.46 crore outstanding on the February and March supply invoices, which were due in 30 days. Is something holding it up that I could help with?","","en"],
+    ["them","Honestly, we've been waiting on the commissioning certificate. Our bank needs it to release funds.","","en"],
+    ["agent","Ah, that helps. The certificate was signed on 28 May, and it's on your customer portal with the CEIG approval. I've just emailed you the link. Would that let you release the payment?","","en"],
+    ["them","Yes. Then we can do 4.35 crore by the tenth of December and the rest in January.","","en"],
+    ["agent","Thank you. I'm noting 4.35 crore on 10 December and the balance by 15 January. If those dates hold, I'll put a request to our CFO to waive the 18% late-payment interest.","","en"],
+    ["sys","Promise to pay ₹4.35 Cr on 10-Dec · ₹4.11 Cr by 15-Jan · interest waiver request sent to the CFO"]]},
+  cint:{t:"Customer: late-payment interest",s:"Noyyal Green Energy, Erode · "+inr(448.91)+" overdue · Tamil",side:"ar",dir:"Outbound",to:"Senthil, director · Noyyal Green Energy, Erode",lines:[
+    ["sys","Outbound call · Tamil + English · AI disclosed · recorded with consent"],
+    ["agent","வணக்கம் Senthil sir, நான் மீரா, SURYAM accounts-ல இருந்து AI assistant பேசுறேன். உங்க 3 MW project account பத்தி ஒரு நிமிஷம் பேசலாமா?","Hello Senthil sir, I'm Meera, the AI assistant from Suryam's accounts team. Could we talk for a minute about your 3 MW project account?","ta"],
+    ["them","சொல்லுங்கம்மா.","Go ahead.","ta"],
+    ["agent","Sir, 4.49 கோடி ஆறு மாசத்துக்கு மேல pending-ஆ இருக்கு. ஏதாவது issue இருந்தா சொல்லுங்க, சேர்ந்து solve பண்ணலாம்.","Sir, 4.49 crore has been pending for over six months. If there's an issue, tell me and we can sort it out together.","ta"],
+    ["them","இந்த quarter கொஞ்சம் cash tight-ஆ இருக்கும்மா.","Cash is a bit tight this quarter.","ta"],
+    ["agent","புரியுது sir. ஒரு விஷயம் சொல்லணும்: contract clause 7.4 படி delay-க்கு 15% interest உண்டு, இதுவரை சுமார் "+(NOYYAL_INT).toFixed(0)+" லட்சம் ஆகியிருக்கு. ஆனா நீங்க ஒரு schedule commit பண்ணா, interest waiver-க்கு நான் request பண்றேன்.","I understand, sir. I should mention that under clause 7.4 there's 15% interest on late payment, about "+(NOYYAL_INT).toFixed(0)+" lakh so far. But if you commit to a schedule, I'll request an interest waiver.","ta"],
+    ["them","பாதி டிசம்பர் 15-க்குள்ள கொடுக்க முடியும்.","I can pay half by 15 December.","ta"],
+    ["agent","சரி sir. டிசம்பர் 15-க்கு 2.24 கோடி, மீதி 2.24 கோடி ஜனவரி 15-க்கு. இப்படி note பண்றேன். Waiver request finance controller-க்கு இப்போவே அனுப்பறேன், நாளைக்கு confirm பண்றேன்.","OK sir. 2.24 crore on 15 December and the remaining 2.24 crore on 15 January; I'll note it that way. I'm sending the waiver request to the finance controller now and will confirm tomorrow.","ta"],
+    ["them","சரிம்மா, நன்றி.","OK, thank you.","ta"],
+    ["sys","Promise to pay logged · interest debit note on hold until the waiver decision"]]}
+};
+/* Pre-generated neural audio (ElevenLabs / Sarvam) drops in here: CALL_AUDIO[scenario][lineIndex] = "audio/<file>.mp3". Empty = browser voice. */
+window.CALL_AUDIO = window.CALL_AUDIO || {};
+let vSel="vinv", vPlaying=false, vAudio=null, vSubs=true;
+const FEMALE=/(Pallavi|Vani|Neerja|Heera|Veena|Kajal|Swara|Ananya|Aditi|Raveena|Lekha|Sangeeta|Female|Woman|Zira|Samantha)/i;
+const MALE=/(Valluvar|Prabhat|Rishi|Ravi|Hemant|Madhur|Male|David|Mark|Daniel)/i;
+function pickVoice(lang, female){
+  let vs=[];try{vs=speechSynthesis.getVoices()}catch(e){}
+  const pool = lang==="ta" ? vs.filter(v=>/^ta/i.test(v.lang)) : vs.filter(v=>/en[-_]IN/i.test(v.lang));
+  const any = pool.length?pool:vs.filter(v=>/^en/i.test(v.lang));
+  return any.find(v=>(female?FEMALE:MALE).test(v.name)) || (female?any.find(v=>!MALE.test(v.name)):any.find(v=>!FEMALE.test(v.name))) || any[0] || null;
+}
+function hasTamilVoice(){try{return speechSynthesis.getVoices().some(v=>/^ta/i.test(v.lang))}catch(e){return false}}
+RENDER.voice = ()=>{
+  $("#view").innerHTML = `
+  <div class="head"><div><div class="eyebrow">Voice agent · Tamil, English, Hindi</div><h1>Meera, the accounts voice</h1>
+  <p>Meera calls vendors who have delivered but not invoiced and customers who are late. She also answers the vendor helpline. She speaks the caller's language, quotes SAP and the contract, and records a commitment. Anything beyond her authority goes to a person with a ticket.</p></div>
+  <div class="row">${demoChip}</div></div>
+  <div class="grid g-73">
+    <div class="card">
+      <div class="card-h"><div><div class="row"><span class="tag ${CALLS[vSel].dir==="Inbound"?"t-info":"t-mute"}">${CALLS[vSel].dir}</span><h2 id="vt"></h2></div><div class="small muted" id="vto" style="margin-top:2px"></div></div>
+        <div class="row"><label class="row small"><input type="checkbox" class="chk" id="vsub" ${vSubs?"checked":""}> English subtitles</label><span class="wave" id="wave"><i></i><i></i><i></i><i></i><i></i></span><button class="btn pri" id="vplay">▶ Play call</button></div></div>
+      <div class="call" id="vcall"></div>
+      <p class="small muted" id="vnote" style="margin-top:10px"></p>
+    </div>
+    <div class="card">
+      <div class="eyebrow" style="margin-bottom:6px">Calls</div>
+      <div class="scn" id="vlist">${Object.entries(CALLS).map(([k,c])=>`<button data-k="${k}" class="${k===vSel?"on":""}"><b>${c.t}</b><span>${c.s}</span></button>`).join("")}</div>
+      <hr class="s">
+      <div class="eyebrow" style="margin-bottom:6px">Meera's persona</div>
+      <div class="kv small"><dt>Voice</dt><dd style="font-family:var(--f-body)">Indian woman, warm and unhurried</dd><dt>Languages</dt><dd style="font-family:var(--f-body)">Tamil, English, Hindi; switches to match the caller, mixes English finance words the way people do</dd><dt>Manner</dt><dd style="font-family:var(--f-body)">"Sir / madam", listens first, never threatens, says she's an AI in the first line</dd><dt>Knows</dt><dd style="font-family:var(--f-body)">SAP balances, POs, GRNs, contract clauses, portal status</dd><dt>Can't</dt><dd style="font-family:var(--f-body)">Waive, extend, settle or promise; she requests and a person decides</dd></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-h"><h2>How we make it sound like a person from Coimbatore, not a robot</h2><span class="small muted">The production stack, piece by piece</span></div>
+    <div class="grid g3">
+      ${[["1 · Phone line","Indian DID numbers and a 1800 toll-free helpline on Exotel, Plivo or Twilio. DLT-registered, recorded, with caller ID matched to the vendor and customer master."],
+         ["2 · Hearing (speech-to-text)","Models trained on Indian speech that handle Tamil-English mixing in one sentence: Sarvam (Saarika), Google Chirp or ElevenLabs Scribe. Tuned with Suryam's vocabulary: GRN, PO, retention, CEIG, DISCOM."],
+         ["3 · Thinking","Claude plans each turn with tools that look up SAP via Munshi, read the contract clause, raise a ticket and log a promise to pay. Rules of engagement are enforced in code, not left to the prompt."],
+         ["4 · Speaking (text-to-speech)","ElevenLabs Multilingual or Sarvam Bulbul for natural Tamil and Indian English. The voice is designed for SURYAM, or cloned with consent from a real member of the accounts team."],
+         ["5 · Feel of a real call","Callers can interrupt, short fillers like \"சரி sir\" and \"one second\", and turn-taking under 1 second. The agent switches language the moment the caller does."],
+         ["6 · After the call","Transcript and recording go on the vendor or customer timeline; promises, tickets and disputes become tasks; anything unresolved goes to a named person."]
+        ].map(x=>`<div><h3 style="margin-bottom:4px">${x[0]}</h3><p class="small muted">${x[1]}</p></div>`).join("")}
+    </div>
+    <p class="note" style="margin-top:12px">In this demo the calls are scripted and play with your browser's voice. With an ElevenLabs or Sarvam key, the same lines play as studio-quality neural audio in Tamil and Indian English.</p>
+  </div>`;
+  document.querySelectorAll("#vlist button").forEach(b=>b.onclick=()=>{vSel=b.dataset.k;stopVoice();RENDER.voice();addWhy("voice")});
+  $("#vsub").onchange=()=>{vSubs=$("#vsub").checked;if(!vPlaying)$("#vcall").innerHTML=CALLS[vSel].lines.map(bub).join("")};
+  const c=CALLS[vSel]; $("#vt").textContent=c.t; $("#vto").textContent=(c.dir==="Inbound"?"From: ":"To: ")+c.to;
+  $("#vcall").innerHTML=c.lines.map(bub).join("");
+  const tamil=c.lines.some(l=>l[3]==="ta"), audio=!!(CALL_AUDIO[vSel]&&CALL_AUDIO[vSel].length);
+  $("#vnote").textContent = audio ? "Neural voices: Meera in Tamil and Indian English." : (tamil&&!hasTamilVoice() ? "This device has no Tamil voice installed, so the English subtitle is read aloud. The production agent speaks Tamil." : "Playing with this browser's Indian English voice.");
+  $("#vplay").onclick=()=>vPlaying?stopVoice():playCall(c);
+};
+function bub(l){
+  if(l[0]==="sys") return `<div class="bub sys">${l[1]}</div>`;
+  const sub = vSubs && l[2] && l[3]==="ta" ? `<span class="sub">${l[2]}</span>` : "";
+  return `<div class="bub ${l[0]}" ${l[3]==="ta"?'lang="ta"':""}><small>${l[0]==="agent"?"Meera · AI agent":"Caller"}</small>${l[1]}${sub}</div>`;
+}
+function stopVoice(){vPlaying=false;try{speechSynthesis.cancel()}catch(e){}if(vAudio){try{vAudio.pause()}catch(e){}vAudio=null}const w=$("#wave");if(w)w.classList.remove("on");const b=$("#vplay");if(b)b.textContent="▶ Play call"}
+function playCall(c){
+  vPlaying=true;$("#vplay").textContent="■ Stop";$("#vcall").innerHTML="";$("#wave").classList.add("on");
+  const files=CALL_AUDIO[vSel]||[]; const hasTTS=!!window.speechSynthesis; const ta=hasTamilVoice();
+  let i=0;
+  (function nx(){
+    if(!vPlaying||!$("#vcall")){vPlaying=false;return} if(i>=c.lines.length){stopVoice();toast("Call logged");return}
+    const idx=i, l=c.lines[i++];$("#vcall").insertAdjacentHTML("beforeend",bub(l));
+    $("#vcall").lastElementChild.scrollIntoView({block:"nearest",behavior:"smooth"});
+    let done=false;const go=(d)=>{if(!done){done=true;setTimeout(nx,d??280)}};
+    if(l[0]==="sys"){setTimeout(nx,800);return}
+    if(files[idx]){try{vAudio=new Audio(files[idx]);vAudio.onended=()=>go();vAudio.onerror=()=>go(1200);vAudio.play().catch(()=>go(1500));return}catch(e){}}
+    if(!hasTTS){setTimeout(nx,Math.min(4500,900+l[1].length*30));return}
+    try{
+      const speakTa = l[3]==="ta" && ta;
+      const text = (l[3]==="ta" && !ta && l[2]) ? l[2] : l[1];
+      const u=new SpeechSynthesisUtterance(text.replace(/₹\s?/g,"rupees "));
+      u.lang = speakTa ? "ta-IN" : "en-IN";
+      const v=pickVoice(speakTa?"ta":"en", l[0]==="agent"); if(v) u.voice=v;
+      u.rate = l[0]==="agent" ? 0.98 : 1.02; u.pitch = l[0]==="agent" ? 1.08 : 0.9;
+      u.onend=()=>go(); u.onerror=()=>go(); speechSynthesis.speak(u); setTimeout(()=>go(),Math.max(7000,text.length*110));
+    }catch(e){setTimeout(nx,1500)}
+  })();
+}
+
+/* ---------- 9. Process flows ---------- */
+RENDER.flows = ()=>{
+  const lane=(who,acts)=>`<div class="lane"><div class="who">${who}</div><div class="acts">${acts.map(a=>`<span class="act ${a[2]||""}"><span class="k">${a[0]}</span>${a[1]}</span>`).join("")}</div></div>`;
+  $("#view").innerHTML = `
+  <div class="head"><div><div class="eyebrow">Target process</div><h1>Process flows</h1>
+  <p>How the vendor process and the customer process run once this is live. Amber steps are done by agents, outlined steps are human approval gates, and the rest runs in SAP or on the portals.</p></div></div>
+
+  <div class="card"><div class="card-h"><h2>Vendor process · procure to pay</h2><span class="tag t-ap">AP</span></div>
+    ${lane("Vendor",[["V1","Self-onboard: PAN, GSTIN, MSME, bank"],["V2","See POs & GRNs"],["V3","Upload invoice"],["V4","Track status & payment advice"]])}
+    ${lane("Agents",[["A1","KYC + penny-drop checks","ai"],["A2","Read invoice (OCR)","ai"],["A3","3-way match PO · GRN · invoice","ai"],["A4","GSTR-2B + duplicate + TDS","ai"],["A5","Apply contract: LD, retention","ai"],["A6","Code non-PO spend to GL/CC","ai"],["A7","Chase missing invoices (voice)","ai"],["A8","Build pay-run by priority","ai"]])}
+    ${lane("People",[["G1","Approve new vendor","gate"],["G2","Resolve exceptions only","gate"],["G3","Approve invoice (DoA matrix)","gate"],["G4","CFO approval to pay","gate"]])}
+    ${lane("SAP",[["S1","Vendor master created"],["S2","PO / GRN (unchanged)"],["S3","Invoice posted (MIRO / FB60)"],["S4","Payment run F110 + bank H2H"],["S5","Clearing + debit notes"]])}
+  </div>
+
+  <div class="card"><div class="card-h"><h2>Customer process · order to cash</h2><span class="tag t-ar">AR</span></div>
+    ${lane("Customer",[["C1","Statement, invoices, certificates"],["C2","Pay via virtual account / UPI"],["C3","Upload TDS certificate"],["C4","Raise dispute / promise date"]])}
+    ${lane("Agents",[["B1","Read contract: terms, interest, BG","ar-ai"],["B2","Set real due dates on invoices","ar-ai"],["B3","Score risk, pick next action","ar-ai"],["B4","Reminders: email → WhatsApp → voice","ar-ai"],["B5","Match receipts to invoices","ar-ai"],["B6","Compute interest, draft debit note","ar-ai"],["B7","Track BG & retention expiry","ar-ai"]])}
+    ${lane("People",[["H1","Approve interest debit note / waiver","gate"],["H2","Handle disputes & escalations","gate"],["H3","Approve contra / write-off / ECL","gate"]])}
+    ${lane("SAP",[["S1","Billing (unchanged)"],["S2","Receipts posted & cleared"],["S3","Debit notes posted"],["S4","Ageing by real due date"]])}
+  </div>
+
+  <div class="grid g2">
+    <div class="card"><h2 style="margin-bottom:10px">Today at Suryam</h2><ul class="small" style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px">
+      <li>Invoices come from the plants and site teams by email and courier, then are keyed into SAP by hand</li>
+      <li>POs and GRNs are in SAP, but matching them to invoices is manual</li>
+      <li>No clear owner or rule for indirect (non-PO) spend</li>
+      <li>SAP has no credit terms on customer invoices: due date = invoice date</li>
+      <li>LD, retention and BG dates live in paper contracts and people's memory</li>
+      <li>About 10 people on AP (₹6.96 L+ a month) and AR (₹1.74 L+ a month)</li></ul></div>
+    <div class="card"><h2 style="margin-bottom:10px">With the platform</h2><ul class="small" style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px">
+      <li>Vendors upload invoices to a portal; 70–80% match and route without a touch</li>
+      <li>One approval matrix covers direct and indirect spend</li>
+      <li>Ageing, cash position and pay-run are live, for decision making every day</li>
+      <li>Contract terms apply themselves: LD held, retention released, interest raised</li>
+      <li>Voice and WhatsApp agents do the chasing; people handle the exceptions</li>
+      <li>SAP stays the system of record; nothing posts without approval</li></ul></div>
+  </div>`;
+};
+
+/* ---------- Why it matters: shown under every screen's heading ---------- */
+const WHY = {
+  overview:[["Every rupee owed to and by Suryam in one live view, read from SAP. No spreadsheets, no month-end scramble.","₹26.10 Cr of receivables older than 6 months gets worked every day, not when someone finds time.","Contra parties, BG expiries, unadjusted advances and retention surface on their own."],"Vendors & customers",["Paid on the date promised, with a clear breakdown of every deduction.","One place to see invoices, statements and certificates, in their language.","A helpline that answers in Tamil, English or Hindi and gives a ticket number, not a runaround."]],
+  vendor:[["Invoices arrive complete, matched to the PO and GRN, with GST checked against GSTR-2B. Nobody keys a plant email into SAP.","MSME status is known from day one, so the 45-day rule (Sec 43B(h)) is never missed.","A clean vendor master: PAN, GSTIN and bank verified once."],"The vendor",["Sees its POs and GRNs, so it bills exactly what SURYAM received.","Uploads once and knows when and how much it will be paid.","Stops calling the plant and accounts team to ask \"where is my payment?\""]],
+  ap:[["Only exceptions reach a person: ~70–80% of bills flow straight to approval.","Non-PO spend (₹3.00 Cr across 297 vendors in Sep-25 alone) gets a GL, a cost centre, an approver and an audit trail.","Duplicates and price or quantity variances are caught before payment, not after."],"The vendor",["Disputes are raised in hours with the exact reason, not discovered at month-end.","A query comes with the PO line and GRN attached, so it can be answered in one go."]],
+  contracts:[["LD, retention and interest that SURYAM is contractually owed are actually applied.","Retention and BG expiries are tracked, so nothing lapses unnoticed.","Every deduction cites its clause, which holds up with auditors and in disputes."],"Vendors & customers",["No surprise deductions: the clause and the calculation are shown before payment.","A fair, written route to claim an extension of time or an interest waiver."]],
+  payrun:[["Every run starts from a complete list of what's due, with the PO, GRN and invoice behind each rupee.","Holds and internal clean-up (contra, advances, stray debits, retention) are done before money goes out, not discovered at audit.","Nothing falls through: unresolved items carry into the next run with a count of how long they've waited."],"The vendor",["Knows which run it is in and why any amount is held.","Gets paid on the run date once its part (challan, Udyam, invoice) is done."]],
+  adoption:[["Invoices arrive on time, complete and in one channel, so the run is built from facts, not chasing.","A scorecard after every run shows the practice working: fewer calls, fewer carry-forwards, MSME always on time."],"The vendor",["Easier than email: forward a PDF on WhatsApp, or confirm a pre-filled invoice.","Certainty of the payment date, and faster money through TReDS if wanted."]],
+  customer:[["Faster cash: customers pay from a link, and receipts match automatically to the virtual account.","Fewer calls, because statements, certificates and TDS reconciliation are self-service.","Disputes are logged with an owner and an SLA instead of sitting in someone's inbox."],"The customer",["Statement, invoices, commissioning certificates and CEIG approval in one place.","Pay in two clicks by UPI or NEFT; TDS certificates are credited without chasing.","Interest is waived when they pay on the agreed schedule."]],
+  collect:[["The whole receivables book is worked daily in the right order, by risk and amount.","Late-payment interest becomes leverage in every conversation, and income when it is collected.","Group and related-party balances are kept out of customer chasing."],"The customer",["A polite reminder before the due date instead of a legal notice after it.","A clear schedule option and a named person when something is genuinely stuck."]],
+  voice:[["Hundreds of calls a week at consistent quality, in Tamil, English or Hindi, logged to SAP.","The team handles only the calls that need judgement.","Every promise, dispute and escalation becomes a tracked task with an owner."],"Vendors & customers",["Someone answers immediately, in their language, any time in business hours.","Escalations get a ticket number and a deadline, sent by SMS."]],
+  flows:[["One process for direct and indirect spend, and for every customer.","SAP stays the system of record; nothing posts without approval."],"Vendors & customers",["Simple, predictable steps on both sides."]],
+  journeys:[["Everyone knows what they do, in what order, and what the system does for them.","New staff are productive in days, not months."],"Vendors & customers",["A clear start-to-finish path, from onboarding to payment or receipt."]],
+  rules:[["Agents act within written limits; every decision above a limit goes to a named person.","Audit-ready: who approved what, when and why."],"Vendors & customers",["Calls only in business hours, with consent, in their language, and never threatening."]],
+  roi:[["The full cost of the tool against today's ₹8.70 L a month and the money left on the table.","AP and AR shown separately, so each case stands on its own."],"Vendors & customers",["Faster, fairer payments and fewer disputes on both sides."]],
+  market:[["Built for an Indian, SAP-run, listed manufacturer and EPC business: GST, TDS, MSME, Tamil.","Live in weeks, because the company's SAP data is already flowing through Munshi."],"Vendors & customers",["A portal and a voice line in their own language, not a US-built form."]]
+};
+function addWhy(v){
+  const w=WHY[v]; const h=document.querySelector("#view .head"); if(!w||!h) return;
+  h.insertAdjacentHTML("afterend",`<div class="why"><div class="why-c co"><div class="why-h">What SURYAM gets</div><ul>${w[0].map(x=>`<li>${x}</li>`).join("")}</ul></div><div class="why-c them"><div class="why-h">What ${w[1].toLowerCase().startsWith("the")?w[1].toLowerCase():w[1].toLowerCase()} get${w[1].startsWith("The")?"s":""}</div><ul>${w[2].map(x=>`<li>${x}</li>`).join("")}</ul></div></div>`);
+}
+
+/* ---------- Journeys ---------- */
+const JOURNEYS = {
+  admin:{who:"Admin · Finance Controller / IT",goal:"Set SURYAM up once, then tune the rules",steps:[
+    ["Connect SAP","Already live: Munshi reads the company's G/L, open items and POs from SAP for 17 group companies. Confirm the companies in scope.","overview"],
+    ["Load masters","Vendor and customer masters, cost centres, GLs and the plant list come from SAP; duplicates and missing PAN or GSTIN are flagged for clean-up.","ap"],
+    ["Set the approval matrix","Amount bands × category × plant, for PO bills, non-PO bills, payment release and waivers.","rules"],
+    ["Load contracts","Upload work orders, POs with terms and customer EPC contracts. The agent extracts LD, retention, interest, terms and BG dates for review.","contracts"],
+    ["Configure the agents","Meera's voice, languages, calling hours, reminder ladder, WhatsApp templates (DLT) and helpline number.","voice"],
+    ["Invite people","Roles: AP executive, AR executive, approvers, CFO. Vendors and customers are invited by email or WhatsApp in waves.","journeys"],
+    ["Watch and tune","Monthly: exception reasons, auto-match rate, promise-to-pay kept, escalations by SLA. Adjust the rules.","roi"]]},
+  apexec:{who:"AP executive · team member",goal:"Clear the day's exceptions and keep vendors paid on time",steps:[
+    ["9:30 · Open the inbox","Overnight, 38 invoices came in; 29 matched and went to approvers. Only 6 exceptions and 3 non-PO bills wait for you.","ap"],
+    ["Fix exceptions","A price variance gets a vendor query, which the agent has drafted. A quantity variance is held for 2 units, and stores is pinged.","ap"],
+    ["Check non-PO coding","The agent's suggested GL and cost centre: accept or correct. Its learning improves with every correction.","ap"],
+    ["Review escalations","Helpline tickets from the voice agent, each with the transcript. Reply within the SLA from the same screen.","voice"],
+    ["Prepare the pay-run","Thursday: review the agent's proposal and send it to the Controller.","payrun"],
+    ["Close the day","Nothing has been keyed into SAP by hand; the audit trail is complete.","overview"]]},
+  arexec:{who:"AR executive · team member",goal:"Turn promises into cash",steps:[
+    ["9:30 · Today's list","Customers ranked by risk and amount, each with a next action. The voice agent has already made yesterday's 11 calls.","collect"],
+    ["Handle what needs a person","Disputes, waiver requests and the 3 customers who asked for a call back from a human.","collect"],
+    ["Apply receipts","Virtual-account receipts are matched to invoices automatically; review the few it couldn't match.","customer"],
+    ["Approve interest debit notes","Calculated from each contract; approve, hold or send for a waiver.","contracts"],
+    ["Escalate","Over 60 days: the sales head is looped in with the full history; a legal notice is drafted for review.","collect"]]},
+  approver:{who:"Approver · Project Manager / CFO",goal:"Decide quickly with full context",steps:[
+    ["Approve on mobile","Each bill shows the PO, GRN, the contract clause applied and the agent's read. One tap to approve.","ap"],
+    ["Decide waivers and extensions","Requests from the voice agent come with the recording, the contract clause and the amount at stake.","contracts"],
+    ["Approve to pay","Weekly: one approval for the pay-run, with MSME, LD, retention and contra already handled.","payrun"]]},
+  vendor:{who:"Vendor · e.g. Kalai Projects-TN",goal:"Get paid on time without chasing",steps:[
+    ["Get invited","A WhatsApp link in Tamil or English. Self-onboard with PAN, GSTIN, MSME and bank (penny-drop), plus contract and PBG.","vendor"],
+    ["See POs and GRNs","Know exactly what SURYAM received before billing.","vendor"],
+    ["Upload the invoice","Drag the PDF. It is read, matched and checked against GST in seconds, with any issue explained.","vendor"],
+    ["Track it","Status from approval to payment run, with the expected payment date.","vendor"],
+    ["Get paid","A payment advice with every deduction explained: TDS, retention, LD with the clause.","payrun"],
+    ["Call the helpline if stuck","1800 number, answered in Tamil or English; an escalation gets a ticket and a 48-hour SLA.","voice"]]},
+  customer:{who:"Customer · e.g. Arasu Solar Power",goal:"Pay what is due, with no surprises",steps:[
+    ["Get a reminder before the due date","Statement on WhatsApp and email 5 days before.","collect"],
+    ["Open the portal","Invoices, statement, milestone certificates, CEIG approval and the interest position.","customer"],
+    ["Pay","UPI or NEFT to its own virtual account; it is matched automatically.","customer"],
+    ["Upload TDS certificates","Form 16A is read and credited against 26AS.","customer"],
+    ["Raise a dispute or promise a date","It goes to a named person with an SLA; reminders pause until the promised date.","customer"],
+    ["Talk to Meera","Calls in their language; a schedule commitment can earn an interest waiver.","voice"]]}
+};
+let jSel="admin";
+RENDER.journeys = ()=>{
+  const j=JOURNEYS[jSel];
+  $("#view").innerHTML = `
+  <div class="head"><div><div class="eyebrow">Who does what, start to finish</div><h1>Journeys</h1>
+  <p>The complete path for each person: the admin who sets it up, the team members who run it, the approvers, and the vendors and customers on the other side.</p></div></div>
+  <div class="card"><div class="seg" id="jseg" style="flex-wrap:wrap">${Object.entries(JOURNEYS).map(([k,x])=>`<button data-k="${k}" class="${k===jSel?"on":""}">${x.who.split(" · ")[0]}</button>`).join("")}</div></div>
+  <div class="grid g-73">
+    <div class="card"><div class="card-h"><div><div class="eyebrow">${j.who}</div><h2>${j.goal}</h2></div></div>
+      <ol class="jr">${j.steps.map((s,i)=>`<li><span class="jn">${i+1}</span><div><b>${s[0]}</b><p class="small muted">${s[1]}</p></div><a class="btn" href="#${s[2]}">Open</a></li>`).join("")}</ol>
+    </div>
+    <div class="card"><h2 style="margin-bottom:10px">Before and after</h2>
+      ${({admin:[["Rules live in people's heads and emails","Written approval matrix and agent limits, versioned"],["New vendor = forms on email","Self-onboarding with PAN, GST, MSME and bank checks"]],
+          apexec:[["Key every invoice from plant emails","Work only the exceptions"],["Answer vendor calls all day","The helpline answers; you see tickets"]],
+          arexec:[["Call down a spreadsheet","A ranked list; the agent makes the routine calls"],["Interest never charged","Calculated per contract, raised for approval"]],
+          approver:[["Sign paper files without context","Approve on mobile with PO, GRN and clause"],["Pay-run built by hand","One weekly approval, rules applied"]],
+          vendor:[["Email PDFs to the plant and wait","Upload once, track to payment"],["Call to ask about short payments","Every deduction explained; Tamil helpline"]],
+          customer:[["Statements on request","Self-service portal and pay link"],["Surprise legal notices","Reminders before due, schedule options"]]})[jSel].map(r=>`<div class="ba"><div><span class="eyebrow">Today</span><p>${r[0]}</p></div><div><span class="eyebrow" style="color:var(--good)">With FINAHQ</span><p>${r[1]}</p></div></div>`).join("")}
+    </div>
+  </div>`;
+  document.querySelectorAll("#jseg button").forEach(b=>b.onclick=()=>{jSel=b.dataset.k;RENDER.journeys();addWhy("journeys")});
+};
+
+/* ---------- Rules of engagement ---------- */
+RENDER.rules = ()=>{
+  const T=(h,rows)=>`<div class="tbl"><table><thead><tr>${h.map((x,i)=>`<th class="${i&&h.length>3?"":""}">${x}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  $("#view").innerHTML = `
+  <div class="head"><div><div class="eyebrow">Proposed for SURYAM to edit and sign off</div><h1>Rules of engagement</h1>
+  <p>What the agents may do alone, what needs a person, and what they never do. Approval limits are set by SURYAM and enforced in code. Agents cannot exceed them, whatever a caller says.</p></div><div class="row">${demoChip}</div></div>
+
+  <div class="grid g3">
+    <div class="card"><h2 style="margin-bottom:8px;color:var(--good)">Agents do alone</h2><ul class="rl">
+      <li>Read and match invoices to PO, GRN and GSTR-2B</li><li>Code non-PO bills inside approved rules</li><li>Send reminders and make calls within calling rules</li><li>Answer status questions from SAP data</li><li>Log promises to pay, disputes and tickets</li><li>Propose the pay-run and draft debit notes</li></ul></div>
+    <div class="card"><h2 style="margin-bottom:8px;color:var(--warn)">Agents ask a person</h2><ul class="rl">
+      <li>Any approval above the matrix</li><li>LD or interest waivers, extensions of time</li><li>New vendor activation, bank-detail changes</li><li>Contra set-offs, write-offs, ECL</li><li>Disputes over ₹4.35 L or with legal wording</li><li>Any caller who asks for a human</li></ul></div>
+    <div class="card"><h2 style="margin-bottom:8px;color:var(--bad)">Agents never</h2><ul class="rl">
+      <li>Release a payment or post to SAP without approval</li><li>Change bank details on a call</li><li>Threaten, shame or contact a third party about a debt</li><li>Call outside hours or a number not on the master</li><li>Quote a figure not in SAP or the signed contract</li><li>Hide that they are an AI</li></ul></div>
+  </div>
+
+  <div class="card"><div class="card-h"><h2>Approval matrix (delegation of authority)</h2><span class="small muted">₹ per document · SURYAM sets these</span></div>
+  ${T(["Action","Auto / AP executive","Department or project head","Finance Controller","CFO"],[
+    ["PO invoice, fully matched","Auto up to ₹4.35 L","₹4.35 L – ₹43.50 L","₹43.50 L – ₹1.74 Cr","Above ₹1.74 Cr"],
+    ["PO invoice with variance","Within ±1%","Up to ₹8.70 L","Up to ₹43.50 L","Above"],
+    ["Non-PO (indirect) bill","Recurring within ±5%","Up to ₹1.74 L","Up to ₹21.75 L","Above, and all land"],
+    ["Payment release (pay-run)","–","–","Prepares","Approves every run"],
+    ["LD / interest waiver","–","Recommends","Up to ₹8.70 L","Above ₹8.70 L"],
+    ["Write-off / contra set-off","–","–","Up to ₹4.35 L","Above ₹4.35 L"]])}
+  </div>
+
+  <div class="grid g2">
+    <div class="card"><h2 style="margin-bottom:8px">Contact rules</h2>
+    ${T(["Rule","Setting"],[["Calling hours","Mon–Sat, 9:30 am – 6:30 pm IST; none on public holidays"],["Attempts","Max 3 calls a week per contact; at least 48 h between attempts"],["Language","Caller's preference first (Tamil / English / Hindi); switches when the caller does"],["Disclosure","\"I'm an AI assistant from SURYAM\" in the first sentence"],["Consent","Recording only with consent; transcripts kept 3 years"],["Channels","DLT-registered SMS, approved WhatsApp templates, numbers on the master only"]])}</div>
+    <div class="card"><h2 style="margin-bottom:8px">Escalation ladder and SLAs</h2>
+    ${T(["Level","Who","Responds within"],[["L1","Meera (AI): status, documents, ticket","Immediately"],["L2","AP / AR executive","1 working day"],["L3","AP / AR manager","2 working days"],["L4","Finance Controller","5 working days"],["L5","CFO","Monthly review of open escalations"]])}
+    <p class="small muted" style="margin-top:8px">Every ticket has a number, an owner and a deadline. The vendor or customer gets an SMS at each step.</p></div>
+  </div>
+
+  <div class="card"><h2 style="margin-bottom:8px">Data and system rules</h2><div class="grid g3 small">
+    <div><b>SAP is the system of record.</b><p class="muted">Agents read through Munshi; postings happen only after approval, through standard SAP documents.</p></div>
+    <div><b>Every action is logged.</b><p class="muted">Who or what did it, when, on which document, with the evidence, ready for audit.</p></div>
+    <div><b>Data stays in India.</b><p class="muted">Hosted in an Indian region; access by role; vendors and customers see only their own records.</p></div>
+  </div></div>`;
+};
+
+/* ---------- Cost-benefit: AP and AR separately ---------- */
+let CB = {
+  // shared build & run
+  team:5.5, months:3, rate:2.5, apShare:55, host:45000, support:133333,
+  // AP
+  apTeam:8, apAuto:60, inv:2500, aiInv:3, contracts:400, aiContract:20, apMin:2130, voiceMin:7, telMin:1.2, llmMin:1, tfree:3000, apMsgs:4000,
+  spend:282.5, ldShare:25, lateShare:30, ldPct:2, leak:0.05, discElig:2, disc:1.5,
+  // AR
+  arTeam:2, arAuto:50, aiAR:4000, arMin:1150, arMsgs:3500, overdue:Math.round(REAL.ar.buckets.slice(1).reduce((a,b)=>a+b[1],0)), borrow:9.5, faster:40, intRate:12, intReal:25, ecl:Math.round(REAL.ar.ecl), eclCut:3
+};
+function cbCalc(){
+  const c=CB, L=x=>x/1e5;
+  const build = c.team*c.months*c.rate; // ₹ L
+  const apBuild=build*c.apShare/100, arBuild=build-apBuild;
+  const hostAP=L(c.host)*c.apShare/100, hostAR=L(c.host)-hostAP, supAP=L(c.support)*c.apShare/100, supAR=L(c.support)-supAP;
+  const msg=0.15;
+  const apRunM = L(c.inv*c.aiInv) + L(c.apMin*(c.voiceMin+c.telMin+c.llmMin)) + L(c.tfree) + L(c.apMsgs*msg) + hostAP + supAP;
+  const arRunM = L(c.aiAR) + L(c.arMin*(c.voiceMin+c.telMin+c.llmMin)) + L(c.arMsgs*msg) + hostAR + supAR;
+  const apOnce = apBuild + L(c.contracts*c.aiContract);
+  const arOnce = arBuild;
+  // fixed cost today
+  const apFixed=c.apTeam*12, arFixed=c.arTeam*12;
+  const apTeamSave=apFixed*c.apAuto/100, arTeamSave=arFixed*c.arAuto/100;
+  // opportunity: AP (₹ Cr spend → lakh)
+  const spendL=c.spend*100;
+  const ld=spendL*c.ldShare/100*c.lateShare/100*c.ldPct/100;
+  const leak=spendL*c.leak/100;
+  const disc=spendL*c.discElig/100*c.disc/100;
+  // opportunity: AR
+  const carry=c.overdue*c.borrow/100;            // full carrying cost of >6m book a year
+  const carrySave=carry*c.faster/100;
+  const mid=[90,270,540,900,1200]; let intAcc=0; REAL.ar.buckets.forEach((b,i)=>{intAcc+=interestFor(b[1]-REAL.ar.rpB[i]-REAL.ar.icB[i],c.intRate,30,mid[i])});
+  const intGet=intAcc*c.intReal/100;
+  const eclSave=c.ecl*c.eclCut/100;
+  const ap={once:apOnce,runY:apRunM*12,runM:apRunM,fixed:apFixed,teamSave:apTeamSave,opp:[["LD not applied (contracts not reviewed)",ld],["Duplicate and over-payments",leak],["Early-payment discounts missed",disc]]};
+  const ar={once:arOnce,runY:arRunM*12,runM:arRunM,fixed:arFixed,teamSave:arTeamSave,opp:[["Cost of carrying overdue receivables (at "+c.borrow+"%)",carrySave],["Late-payment interest not charged",intGet],["Bad debts avoided",eclSave]],carry,intAcc};
+  [ap,ar].forEach(m=>{m.oppSum=m.opp.reduce((a,b)=>a+b[1],0);m.ben=m.teamSave+m.oppSum;m.y1=m.ben-m.once-m.runY;m.y3=3*m.ben-m.once-3*m.runY;m.pay=m.ben>m.runY?m.once/((m.ben-m.runY)/12):Infinity});
+  return {ap,ar,build};
+}
+RENDER.roi = ()=>{
+  const inp=(k,l,min,max,step,unit,src)=>`<div class="inp"><div class="lbl"><span>${l}${src?` <span class="tag t-good" style="font-size:10px">SAP</span>`:""}</span><b id="o_${k}"></b></div><input type="range" class="range" id="i_${k}" min="${min}" max="${max}" step="${step}" value="${CB[k]}" data-u="${unit}"></div>`;
+  $("#view").innerHTML = `
+  <div class="head"><div><div class="eyebrow">Business case · AP and AR shown separately</div><h1>Cost–benefit</h1>
+  <p>Three things side by side: what the tool costs to build and run, what SURYAM spends today on the AP and AR teams, and what it loses by not reviewing contracts or collecting on time. Every assumption is a slider; figures tagged SAP come from the company's books.</p></div><div class="row"><span class="chip src-real">SAP: overdue, ECL, spend run-rate, 9% borrowing</span><span class="chip src-demo">Estimates: editable</span></div></div>
+
+  <div class="grid g3" id="cbtop"></div>
+  <div class="grid g2" id="cbmods"></div>
+
+  <div class="grid g2">
+    <details class="card" open><summary><h2 style="display:inline">AP assumptions</h2></summary><div class="grid g2" style="margin-top:12px">
+      ${inp("apTeam","AP team cost, ₹ L / month",2,20,0.5,"L")}${inp("apAuto","AP work automated",20,85,5,"%")}
+      ${inp("inv","Vendor invoices a month",500,6000,100,"n")}${inp("aiInv","AI cost per invoice (Sonnet 5.5), ₹",1,10,0.5,"₹")}
+      ${inp("contracts","Contracts to read (one-time)",50,1500,50,"n")}${inp("aiContract","AI cost per contract (Opus 5.5), ₹",5,60,5,"₹")}
+      ${inp("apMin","Vendor call minutes a month",0,6000,50,"n")}${inp("spend","PO spend a year, ₹ Cr",50,600,0.1,"Cr",true)}
+      ${inp("ldShare","Spend under LD-bearing contracts",0,60,5,"%")}${inp("lateShare","Of which delivered late",0,60,5,"%")}
+      ${inp("ldPct","Average LD when late",0,10,0.5,"%")}${inp("leak","Duplicate / over-payment leakage",0,0.5,0.01,"%")}
+      ${inp("discElig","Spend offered early-pay discount",0,10,0.5,"%")}${inp("disc","Discount taken",0,3,0.25,"%")}
+    </div></details>
+    <details class="card" open><summary><h2 style="display:inline">AR assumptions</h2></summary><div class="grid g2" style="margin-top:12px">
+      ${inp("arTeam","AR team cost, ₹ L / month",1,10,0.5,"L")}${inp("arAuto","AR work automated",20,85,5,"%")}
+      ${inp("overdue","Receivables older than 6 months, ₹ L",500,6000,1,"L",true)}${inp("borrow","Suryam borrowing rate",6,14,0.5,"%",true)}
+      ${inp("faster","Share of that collected a year sooner",0,100,5,"%")}${inp("intRate","Late-payment interest rate (contracts)",0,24,1,"%")}
+      ${inp("intReal","Interest actually collected",0,100,5,"%")}${inp("ecl","Receivables tagged for ECL, ₹ L",0,4000,1,"L",true)}
+      ${inp("eclCut","Of which saved from write-off",0,30,1,"%")}${inp("arMin","Customer call minutes a month",0,4000,50,"n")}
+    </div></details>
+  </div>
+  <details class="card"><summary><h2 style="display:inline">Shared build &amp; running assumptions</h2></summary><div class="grid g3" style="margin-top:12px">
+    ${inp("team","Build team (people)",2,10,0.5,"n")}${inp("months","Build time (months)",1,6,0.5,"n")}${inp("rate","Cost per person-month, ₹ L",1,6,0.25,"L")}
+    ${inp("apShare","Share of build & hosting for AP",30,80,5,"%")}${inp("host","Hosting (cloud, India region), ₹ / month",15000,150000,5000,"₹")}${inp("support","Support & upkeep, ₹ / month",0,333333,10000,"₹")}
+    ${inp("voiceMin","Voice AI (speech in + out), ₹ / min",1,12,0.5,"₹")}${inp("telMin","Telephony, ₹ / min",0.3,3,0.1,"₹")}${inp("llmMin","LLM during calls, ₹ / min",0.2,5,0.1,"₹")}
+  </div>
+  <p class="small muted" style="margin-top:10px">Price references (estimates, Nov 2026; confirm at contract): Claude API Sonnet 5.5 $2 / $10 and Opus 5.5 $4 / $20 per million tokens in / out. Voice AI: ElevenLabs Agents about $0.08 a minute (≈₹7) on paid plans, with telephony and LLM extra; Sarvam Bulbul v3 text-to-speech ₹30 per 10,000 characters (Tamil supported). Indian telephony ₹0.5–1.5 per minute plus a toll-free rental of about ₹2,610 a month. WhatsApp utility messages about ₹0.13 each, SMS about ₹0.25. The 9% borrowing rate is the company's own, from a September 2025 term-loan interest posting in its G/L.</p></details>
+
+  <div class="card"><div class="card-h"><h2>Rollout</h2><span class="small muted">Live on Suryam first, then the other group companies</span></div>
+    <div class="tl">${[["Wk 1–2","SAP connector · vendor master clean-up · contracts loaded","ok"],["Wk 3–4","Vendor portal · invoice reading · 3-way match","now"],["Wk 5–6","Approval matrix · indirect spend · pay-run + bank",""],["Wk 7–8","Customer portal · collections · WhatsApp",""],["Wk 9–10","Voice agents and helpline · LD & interest engine",""],["Wk 11–12","Group roll-out · hyper-care",""]].map(s=>`<div class="n ${s[2]}" style="flex-basis:150px"><b>${s[0]}</b><div class="muted">${s[1]}</div></div>`).join("")}</div>
+  </div>`;
+  const fmt=(k,v)=>{const u=document.getElementById("i_"+k).dataset.u;return u==="%"?v+"%":u==="L"?"₹"+v+" L":u==="Cr"?"₹"+v+" Cr":u==="₹"?"₹"+Number(v).toLocaleString("en-IN"):Number(v).toLocaleString("en-IN")};
+  const upd=()=>{Object.keys(CB).forEach(k=>{const el=document.getElementById("i_"+k);if(el){CB[k]=+el.value;document.getElementById("o_"+k).textContent=fmt(k,CB[k])}});
+    const {ap,ar,build}=cbCalc(); const tot={once:ap.once+ar.once,runY:ap.runY+ar.runY,ben:ap.ben+ar.ben,y1:ap.y1+ar.y1,y3:ap.y3+ar.y3};
+    $("#cbtop").innerHTML=[["Tool cost, year 1",inr(tot.once+tot.runY),`build & set-up ${inr(tot.once)} + running ${inr(tot.runY)}`,"neu"],["Value, year 1",inr(tot.ben),"team time freed + money no longer lost","ap"],["Net, year 1 · 3 years",inr(tot.y1)+" · "+inr(tot.y3),"after paying for the tool",tot.y1>=0?"ar":"neu"]].map(x=>`<div class="card kpi ${x[3]}"><div class="l">${x[0]}</div><div class="v" ${x[0].startsWith("Net")&&tot.y1<0?'style="color:var(--bad)"':""}>${x[1]}</div><div class="s muted">${x[2]}</div></div>`).join("");
+    const mod=(name,m,col,fixedNote,oppTitle)=>`<div class="card" style="border-top:3px solid ${col}"><div class="card-h"><h2>${name}</h2><span class="tag ${name.startsWith("AP")?"t-ap":"t-ar"}">payback ${isFinite(m.pay)?m.pay.toFixed(1)+" months":"n/a"}</span></div>
+      <div class="cb3">
+        <div><div class="eyebrow">1 · Cost of the tool</div><div class="big2">${inr(m.once+m.runY)}</div><div class="small muted">year 1: build ${inr(m.once)} + run ${inr(m.runM)}/month</div></div>
+        <div><div class="eyebrow">2 · Cost today (fixed)</div><div class="big2">${inr(m.fixed)}</div><div class="small muted">${fixedNote}; tool frees ${inr(m.teamSave)} a year</div></div>
+        <div><div class="eyebrow">3 · ${oppTitle}</div><div class="big2" style="color:var(--bad)">${inr(m.oppSum)}</div><div class="small muted">a year, recovered with the tool</div></div>
+      </div>
+      <div class="tbl" style="margin-top:10px"><table><tbody>
+        ${m.opp.map(o=>`<tr><td>${o[0]}</td><td class="n">${inr(o[1])}</td></tr>`).join("")}
+        <tr><td>Team time freed</td><td class="n">${inr(m.teamSave)}</td></tr>
+        <tr><td>Less: tool cost, year 1</td><td class="n">${inr(-(m.once+m.runY))}</td></tr>
+      </tbody><tfoot><tr><td>Net value, year 1 · 3 years</td><td class="n" style="color:${m.y1>=0?"var(--good)":"var(--bad)"}">${inr(m.y1)} · ${inr(m.y3)}</td></tr></tfoot></table></div>
+      ${name.startsWith("AR")?`<p class="small muted" style="margin-top:8px">Doing nothing costs Suryam about ${inr(m.carry)} a year just to carry ${inr(CB.overdue)} of receivables older than 6 months at its ${CB.borrow}% borrowing rate. Interest accrued under the contracts on that book is ${inr(m.intAcc)} at ${CB.intRate}%.</p>`:`<p class="small muted" style="margin-top:8px">The PO spend run-rate of ₹${CB.spend} Cr comes from the company's September 2025 goods-receipt postings to vendor accounts in SAP (₹23.54 Cr) × 12.</p>`}
+    </div>`;
+    $("#cbmods").innerHTML=mod("AP · vendor process",ap,"var(--ap)","₹"+CB.apTeam+" L a month × 12","Cost of not reviewing contracts")+mod("AR · customer process",ar,"var(--ar)","₹"+CB.arTeam+" L a month × 12","Cost of not collecting on time");
+  };
+  document.querySelectorAll("#view input.range").forEach(el=>el.addEventListener("input",upd)); upd();
+};
+
+/* ---------- Market map ---------- */
+const MKT = {
+  cols:["FINAHQ (this)","HighRadius","Esker","Tipalti","CashFlo","Credflow"],
+  rows:[
+    ["Vendor self-onboarding with PAN, GSTIN, MSME, penny-drop",[2,1,1,1,2,0]],
+    ["Vendor invoice portal + PO/GRN match from SAP",[2,1,2,2,2,0]],
+    ["India checks: GSTR-2B, TDS, e-invoice",[2,1,1,1,2,0]],
+    ["Non-PO (indirect) spend coding & approvals",[2,1,2,2,1,0]],
+    ["Reads contracts; applies LD & retention to payments",[2,0,0,0,0,0]],
+    ["Pay-run with MSME 45-day priority, contra, approval to pay",[2,1,1,1,1,0]],
+    ["Early-payment discounting / supply-chain finance",[1,1,1,1,2,0]],
+    ["Customer portal: statements, pay, certificates, disputes",[2,2,2,0,0,1]],
+    ["Collections prioritisation & dunning",[2,2,2,0,0,2]],
+    ["Late-payment interest from each contract",[2,0,0,0,0,0]],
+    ["AI voice calls (outbound)",[2,1,0,0,0,1]],
+    ["Regional language: Tamil voice + inbound vendor helpline",[2,0,0,0,0,0]],
+    ["AP and AR on one platform",[2,2,2,0,0,0]],
+    ["Already reading the company's SAP (a dozen companies via Munshi)",[2,0,0,0,0,0]]
+  ],
+  fit:["Built for this: Indian, SAP, AP + AR, regional voice","Global AR leader with agentic collections, including outbound call agents; enterprise scale and price, English-first","Strong document automation for P2P and O2C with supplier and customer portals","AP and global payouts; no receivables","Indian AP on SAP with GST checks and early-payment finance; no collections","Collections for Indian SMBs on Tally (WhatsApp, SMS, IVR); not built for SAP enterprises"],
+  live:["Weeks; data already flowing","Months","Months","Weeks to months","~6 weeks (vendor-reported)","Days (Tally)"]
+};
+RENDER.market = ()=>{
+  const dot=v=>`<span class="mk ${v===2?"full":v===1?"half":"none"}" role="img" aria-label="${v===2?"Core capability":v===1?"Partial or general":"Not a published focus"}"></span>`;
+  $("#view").innerHTML = `
+  <div class="head"><div><div class="eyebrow">Where FINAHQ sits against market leaders</div><h1>Market map</h1>
+  <p>HighRadius and Esker lead global AP/AR automation, Tipalti leads AP payouts, and CashFlo and Credflow are the Indian specialists. FINAHQ takes the parts SURYAM needs and adds three things none of them publish: contract-driven LD and interest, Tamil voice, and live SAP data on day one.</p></div></div>
+  <div class="card"><div class="tbl"><table class="mkt"><thead><tr><th>Capability</th>${MKT.cols.map((c,i)=>`<th class="${i===0?"us":""}" style="text-align:center">${c}</th>`).join("")}</tr></thead><tbody>
+    ${MKT.rows.map(r=>`<tr><td>${r[0]}</td>${r[1].map((v,i)=>`<td class="${i===0?"us":""}" style="text-align:center">${dot(v)}</td>`).join("")}</tr>`).join("")}
+    <tr><td><b>Typical time to live</b></td>${MKT.live.map((x,i)=>`<td class="small ${i===0?"us":""}" style="text-align:center">${x}</td>`).join("")}</tr>
+    <tr><td><b>Best at</b></td>${MKT.fit.map((x,i)=>`<td class="small ${i===0?"us":""}">${x}</td>`).join("")}</tr>
+  </tbody></table></div>
+  <div class="legend" style="margin-top:10px"><span><span class="mk full"></span> core capability</span><span><span class="mk half"></span> partial, general or not India-specific</span><span><span class="mk none"></span> not a published focus</span></div>
+  <p class="small muted" style="margin-top:8px">Our reading of public product pages and listings, November 2026. Competitor capabilities change; verify before sharing outside SURYAM. Sources: <a href="https://www.highradius.com/product/credit-and-collections/" target="_blank" rel="noopener">HighRadius collections</a>, <a href="https://www.esker.com/solutions/accounts-receivable/" target="_blank" rel="noopener">Esker AR</a>, <a href="https://www.esker.com/sites/default/files/2026-04/001-esker-source-to-pay-accounts-payable-solution-summary-en.pdf" target="_blank" rel="noopener">Esker AP</a>, <a href="https://www.cashflo.io/ap-automation/touchless-invoice-processing" target="_blank" rel="noopener">CashFlo AP</a>, <a href="https://www.techjockey.com/detail/credflow" target="_blank" rel="noopener">Credflow listing</a>.</p></div>
+  <div class="grid g3">
+    <div class="card"><h3 style="margin-bottom:6px">Where we match the leaders</h3><p class="small muted">Invoice capture and matching, approvals, pay-runs, customer portal, collections prioritisation: table stakes that HighRadius and Esker do well. We meet the bar on the company's own data.</p></div>
+    <div class="card"><h3 style="margin-bottom:6px">Where we go further</h3><p class="small muted">Contracts drive the money (LD, retention, interest, BG). Meera calls and answers in Tamil. Indian compliance is native. AP and AR share one view of contra parties.</p></div>
+    <div class="card"><h3 style="margin-bottom:6px">Why it is faster and cheaper</h3><p class="small muted">Munshi already pulls and ties the company's SAP data for a dozen companies, so there is no integration project. Indian hosting and pricing, and voice AI at Indian per-minute rates.</p></div>
+  </div>`;
+};
+
+route();
+</script>
