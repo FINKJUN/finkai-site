@@ -1,0 +1,6 @@
+segment,segment_name,nb_premium,renewal_premium,new_policies,inforce_policies,mean_funds_cr
+PAR-IND,Par Individual Life,121760000,89300000,1220,52300,2450
+NP-IND,Non-Par Individual Life,107160000,48210000,990,61800,3180
+NP-ANN,Non-Par Annuity & Pension,24000000,500000,85,1150,410
+UL-IND,Linked Individual Life,60200000,160530000,350,38900,4920
+UL-GRP,Linked Group,11000000,0,2,14,860

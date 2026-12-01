@@ -1,0 +1,21 @@
+receipt_no,receipt_date,policy_no,payer_name,product,channel,amount,bank_ref,batch_id,policy_status
+R-501,2026-11-02,EL12300101,Arvind Menon,Wealth Ultima,NACH,50000,,NACH-1103,In force
+R-502,2026-11-02,EL12300102,Kavita Rao,Flexi Savings Plan,NACH,36000,,NACH-1103,In force
+R-503,2026-11-02,EL12300103,Suresh Iyer,Guaranteed Flexi STAR,NACH,72000,,NACH-1103,In force
+R-504,2026-11-02,EL12300104,Neha Gupta,Flexi Savings Plan,NACH,25000,,NACH-1103,In force
+R-505,2026-11-02,EL12300105,Rahul Verma,Wealth Ultima,NACH,62000,,NACH-1103,In force
+R-506,2026-11-03,EL12300106,Pooja Shah,Wealth Ultima,PG,100000,,PG-1104,In force
+R-507,2026-11-03,PR-88120,Imran Qureshi,Flexi Dream Plan,PG,120000,,PG-1104,Proposal - issued
+R-508,2026-11-03,PR-88140,Deepa Pillai,Assured Income STAR,PG,48500,,PG-1104,Proposal - rejected
+R-509,2026-11-03,PR-88131,Vikram Singh,Flexi Dream Plan,PG,25000,,PG-1104,Proposal - pending UW
+R-510,2026-11-05,EL12300110,Meera Nair,Flexi Dream Plan,UPI,15000,UPI-630812345678,,In force
+R-511,2026-11-05,EL12345678,Ravi K Sharma,Guaranteed Flexi STAR,NEFT,60000,,,In force
+R-512,2026-11-05,EL12300112,Sunita R Desai,Wealth Ultima,NEFT,100000,,,In force
+R-513,2026-11-08,EL12300113,Manoj Kulkarni,Flexi Savings Plan,BANCA,150000,,BANCA-W1,In force
+R-514,2026-11-08,EL12300114,Anita Bose,Wealth Ultima,BANCA,100000,,BANCA-W1,In force
+R-515,2026-11-08,EL12300115,Farhan Ali,Assured Income STAR,BANCA,50000,,BANCA-W1,In force
+R-516,2026-11-07,EL12300116,Lakshmi Reddy,Flexi Savings Plan,CHEQUE,40000,CHQ-004512,,In force
+R-517,2026-11-13,EL12300117,Gaurav Jain,Wealth Ultima,NACH,30000,,NACH-1114,In force
+R-518,2026-11-13,EL12300118,Ritu Malhotra,Flexi Savings Plan,NACH,45000,,NACH-1114,In force
+R-519,2026-11-13,EL12300119,Sanjay Patil,Guaranteed Flexi STAR,NACH,18000,,NACH-1114,In force
+R-520,2026-11-18,EL12300120,A Joshi,Wealth Ultima,NEFT,22000,N312200003,,In force

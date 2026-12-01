@@ -1,0 +1,15 @@
+gl_account,cost_type,basis,driver,note
+6101,Direct,DIRECT,,Commission tagged by product
+6102,Direct,DIRECT,,Commission tagged by product
+6103,Direct,DIRECT,,Commission tagged by product
+6104,Direct,DIRECT,,Commission tagged by product
+6201,Acquisition,DRIVER,nb_premium,Selling new policies
+6202,Maintenance,DRIVER,inforce_policies,Servicing policies on the books
+6203,Overhead,DRIVER,total_premium,General overhead
+6301,Acquisition,DRIVER,nb_premium,Selling new policies
+6401,Maintenance,DRIVER,inforce_policies,Servicing policies on the books
+6501,Overhead,DRIVER,total_premium,General overhead
+6601,Acquisition,DRIVER,new_policies,Per new policy issued
+6701,Acquisition,DRIVER,new_policies,Per new policy issued
+6801,Investment,DRIVER,mean_funds_cr,Managing policyholder funds
+6901,Shareholders,SHAREHOLDERS,,Kept out of policyholders' funds

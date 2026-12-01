@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Sign in · Close Agent</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/login.css">
+</head>
+<body>
+<main>
+  <form method="post" action="/api/login" class="box">
+    <span class="mark">FH</span>
+    <h1>Close Agent</h1>
+    <p class="sub">Edelweiss Life · November close walkthrough</p>
+    <p id="msg" class="msg" role="alert" hidden></p>
+    <label for="u">Username</label>
+    <input id="u" name="username" autocomplete="username" required autofocus>
+    <label for="p">Password</label>
+    <input id="p" name="password" type="password" autocomplete="current-password" required>
+    <button type="submit">Sign in</button>
+    <p class="fine">Demo environment with sample data. Access is by invitation.</p>
+  </form>
+</main>
+<script>
+  const q = new URLSearchParams(location.search), m = document.getElementById("msg");
+  const t = q.get("e") === "1" ? "That username and password don't match. Try again." : q.get("e") === "config" ? "Sign-in isn't set up yet: add DEMO_USERS in the Netlify site settings." : q.get("bye") ? "You're signed out." : "";
+  if (t) { m.textContent = t; m.hidden = false; }
+</script>
+</body>
+</html>

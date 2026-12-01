@@ -1,0 +1,11 @@
+period,product_code,product_name,segment,premium_type,policy_count,amount
+2026-11,FDP,Flexi Dream Plan,Par,FY,980,101240000
+2026-11,FDP,Flexi Dream Plan,Par,RN,2150,18560000
+2026-11,FSP,Flexi Savings Plan,Par,FY,150,10160000
+2026-11,FSP,Flexi Savings Plan,Par,RN,4600,70740000
+2026-11,FGS,Flexi Goal Secure,Par,FY,90,10360000
+2026-11,AIS,Assured Income STAR,Non-Par,FY,690,87520000
+2026-11,GFS,Guaranteed Flexi STAR,Non-Par,FY,300,19640000
+2026-11,GFS,Guaranteed Flexi STAR,Non-Par,RN,1920,48210000
+2026-11,WU,Wealth Ultima,Linked,FY,350,60200000
+2026-11,WU,Wealth Ultima,Linked,RN,4410,160530000

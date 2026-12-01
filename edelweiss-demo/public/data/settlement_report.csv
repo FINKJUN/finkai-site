@@ -1,0 +1,5 @@
+batch_id,channel,settlement_date,gross_amount,charges,gst_on_charges,net_amount,txn_count
+NACH-1103,NACH,2026-11-03,245000,20,3.60,244976.40,5
+PG-1104,PG,2026-11-04,293500,3522,633.96,289344.04,4
+BANCA-W1,BANCA,2026-11-10,310000,0,0,310000,4
+NACH-1114,NACH,2026-11-14,93000,12,2.16,92985.84,3
