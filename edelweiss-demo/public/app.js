@@ -25,6 +25,7 @@
     { id: "chaser", name: "Chaser agent", role: "Emails owners, sends reminders, escalates, reads replies and updates actions." },
     { id: "close", name: "Close agent", role: "Prepares journals and the close pack, asks for approvals and sign-off." },
   ];
+  const FIELD = { ACCNT_CODE: "Account", PERIOD: "Period", TRANS_DATE: "Date", JRNAL_NO: "Journal no.", JRNAL_LINE: "Line", JRNAL_TYPE: "Journal type", JRNAL_SRCE: "Entered by", TREFERENCE: "Batch reference", DESCRIPTN: "Description", DESCR: "Account name", AMOUNT: "Amount", D_C: "Dr/Cr", ANAL_T0: "Branch / cost centre", ANAL_T1: "Product", ANAL_T3: "Segment", ALLOCATION: "Open / matched" };
   const AREA_FILES = { Collections: "bank_statement, pas_receipts, settlement_report, suspense_opening", "Premium tie-out": "pas_premium, interface_log, sunsystems_gl", "Expense allocation": "expense_tb, allocation_policy, drivers" };
   const QUICK = {
     "Confirm match": [["Confirm", "Resolved", "Confirmed: same payment"], ["Reject", "Open", "Rejected: not the same payment"]],
@@ -37,7 +38,7 @@
 
   /* ---------- app state ---------- */
   let D, R, ACTIONS, JOURNALS, S, USER = "demo", USERS = ["demo"], API = false;
-  let MODE = pref("mode", "agent"), VIEWAS = pref("viewas", "Financial controller");
+  let MODE = pref("mode2", "pitch"), VIEWAS = pref("viewas", "Financial controller");
   const EMPTY = () => ({ actions: {}, journals: {}, mail: [], signoff: null, clock: 0, rev: 0, comments: [] });
   const who = () => `${cap(USER)} (${VIEWAS})`;
 
@@ -154,7 +155,7 @@
   function questionOps(aid, text) {
     const a = act(aid);
     const ev = [`Here's what I have on "${a.title}":`, "", `• Amount: ${inr(a.amount)}`, `• Why it was raised: ${a.why}`, `• What's needed: ${a.next}`, `• Owner: ${a.assignee}, due ${a.due}`, `• Source files: ${AREA_FILES[a.area] || "—"}`];
-    if (a.id.startsWith("PAS-MJ-")) { const j = a.id.slice(7); R.pas.SL.filter((g) => g.journal_no === j).forEach((g) => ev.push(`• SunSystems line: journal ${g.journal_no}, account ${g.account_code}, ${g.description}, ${inr(g.amt)}, JRNAL_SRCE ${g.jsrce}`)); }
+    if (a.id.startsWith("PAS-MJ-")) { const j = a.id.slice(7); R.pas.SL.filter((g) => g.journal_no === j).forEach((g) => ev.push(`• SunSystems line: journal ${g.journal_no}, account ${g.account_code}, ${g.description}, ${inr(g.amt)}, entered by ${g.jsrce}`)); }
     ev.push("", "If that doesn't answer it, reply and I'll route your question to the owner.", "", "Triage agent");
     return [mailOp({ from: who(), to: "Triage agent", kind: "question", subject: `Question: ${a.title}`, body: text, actions: [aid] }),
       evOp(aid, "question", text, { by: who() }),
@@ -317,7 +318,7 @@
         <h4>Tie-out grid (₹ lakh)</h4>${tbl([{ h: "Product", k: "name" }, { h: "Segment", k: "seg" }, { h: "Type", k: "t" }, { h: "Policies", f: (r) => (r.cnt ? r.cnt.toLocaleString("en-IN") : "—"), num: 1 }, { h: "Policy system", f: (r) => lakh(r.pa), num: 1 }, { h: "SunSystems", f: (r) => lakh(r.ga), num: 1 }, { h: "Difference", f: (r) => lakh(r.diff), num: 1 }, { h: "Explained by", f: (r) => r.ex.map((e) => `${esc(e.why)} (${lakh(e.amt)})`).join("<br>") || "—", wrap: 1 }, { h: "Status", f: (r) => stp(r.st) }], p.rows, ["Total", "", "", "", lakh(p.sum((r) => r.pa)), lakh(p.sum((r) => r.ga)), lakh(p.sum((r) => r.diff)), "", ""])}
         <h4>Premium in SunSystems by journal source (₹ lakh)</h4>${tbl([{ h: "Journal source", f: (x) => pill(x.s, x.c) }, { h: "Lines", k: "n", num: 1 }, { h: "Amount", f: (x) => (Math.abs(x.amt) < 0.5 ? `0.00 net · ${lakh(x.mv)} moved` : lakh(x.amt)), num: 1 }, { h: "What it means", k: "m", wrap: 1 }], p.SS, ["All sources", p.SL.length, lakh(p.slTot), ""])}
         <p class="hint">The ₹${lakh(p.slTot)} lakh above covers every ledger line; the grid's SunSystems column (₹${lakh(p.gridGL)} lakh) covers mapped lines posted in ${p.per}. The ₹${lakh(p.slTot - p.gridGL)} lakh difference is the unmapped product code (₹${lakh(p.unmAmt)} lakh) plus lines posted in another period (₹${lakh(p.othAmt)} lakh).</p>
-        ${tbl([{ h: "JRNAL_NO", k: "journal_no" }, { h: "Period", k: "posting_period" }, { h: "Account", k: "account_code" }, { h: "Product", k: "analysis_product" }, { h: "TREFERENCE", f: (g) => esc(g.source_file) || "—" }, { h: "JRNAL_SRCE", k: "jsrce" }, { h: "Description", k: "description", wrap: 1 }, { h: "Amount", f: (g) => lakh(g.amt), num: 1 }, { h: "Source", f: (g) => pill(g.src, p.SRCDEF.find((d) => d[0] === g.src)[1]) }], p.SL)}`; }
+        ${tbl([{ h: "Journal no.", k: "journal_no" }, { h: "Period", k: "posting_period" }, { h: "Account", k: "account_code" }, { h: "Product", k: "analysis_product" }, { h: "Batch reference", f: (g) => esc(g.source_file) || "—" }, { h: "Entered by", k: "jsrce" }, { h: "Description", k: "description", wrap: 1 }, { h: "Amount", f: (g) => lakh(g.amt), num: 1 }, { h: "Source", f: (g) => pill(g.src, p.SRCDEF.find((d) => d[0] === g.src)[1]) }], p.SL)}`; }
     if (s.id === "S4") { const a = R.all;
       return `<div class="tiles"><div class="tile"><b>${inr(a.TB)}</b><span>expense TB, ${a.L.length} lines</span></div><div class="tile ok"><b>${inr(a.allocated)}</b><span>to ${a.segs.length} segments</span></div><div class="tile"><b>${inr(a.sh)}</b><span>to shareholders' account</span></div><div class="tile ${a.na ? "warn" : "ok"}"><b>${inr(a.na)}</b><span>held back: no rule</span></div></div>
         <h4>Expenses by cost type (₹ lakh)</h4>${tbl([{ h: "Cost type", k: "k" }, { h: "Accounts", k: "c", num: 1 }, { h: "Amount", f: (x) => lakh(x.a), num: 1 }, { h: "Share", f: (x) => pct(a.TB ? x.a / a.TB : 0), num: 1 }], a.types, ["Total", a.L.length, lakh(a.TB), "100.0%"])}
@@ -332,7 +333,7 @@
   function pageData(embedded) {
     const SP = window.SPEC; const ctl = { sunsystems_gl: R.pas.slTot, bank_statement: R.col.total };
     const body = Object.keys(SP).map((k) => { const d = D[k], s = SP[k];
-      return `<details class="in"><summary><b class="num">${k}.csv</b> <span>${esc(s.title)}</span> <span class="sys">Source: ${esc(s.sys)}</span> <span class="sub">v1 · pulled ${dayLbl(0)} 06:31 · ${d.view.length} rows${ctl[k] !== undefined ? ` · control total ${inr(ctl[k])}` : ""}</span></summary><div class="body"><p class="hint">${esc(s.src)}</p>${s.codes ? `<div class="codes"><b>What the codes mean</b><dl>${s.codes.map(([a, v]) => `<dt><code>${esc(a)}</code></dt><dd>${Array.isArray(v) ? v.map(([x, y]) => `<div><b>${esc(x)}</b>: ${esc(y)}</div>`).join("") : esc(v)}</dd>`).join("")}</dl></div>` : ""}${tbl(d.headers.map((h, i) => ({ h: esc(s.up ? d.raw[i] : h.replace(/_/g, " ")), k: h, num: (s.num || []).includes(h) })), d.view)}</div></details>`; }).join("");
+      return `<details class="in"><summary><b class="num">${k}.csv</b> <span>${esc(s.title)}</span> <span class="sys">Source: ${esc(s.sys)}</span> <span class="sub">v1 · pulled ${dayLbl(0)} 06:31 · ${d.view.length} rows${ctl[k] !== undefined ? ` · control total ${inr(ctl[k])}` : ""}</span></summary><div class="body"><p class="hint">${esc(s.src)}</p>${s.codes ? `<div class="codes"><b>What the codes mean</b><dl>${s.codes.map(([a, v]) => `<dt><code>${esc(a)}</code></dt><dd>${Array.isArray(v) ? v.map(([x, y]) => `<div><b>${esc(x)}</b>: ${esc(y)}</div>`).join("") : esc(v)}</dd>`).join("")}</dl></div>` : ""}${tbl(d.headers.map((h, i) => ({ h: esc(s.up ? FIELD[d.raw[i]] || d.raw[i] : h.replace(/_/g, " ")), k: h, num: (s.num || []).includes(h) })), d.view)}</div></details>`; }).join("");
     return embedded ? `<p class="hint">Every file the Collector agent pulled for November. Open one to see its rows and what its codes mean.</p>${body}` : `<div class="pagehead"><span class="eyebrow">Workflow mode · get data</span><h1>Get data</h1><p class="lede">Every file pulled for November 2026, with its source system, version, row count and control total. Each pull is kept as a version, so the numbers behind a closed month never change.</p></div>${body}`;
   }
   function pageIntegration() {
@@ -346,12 +347,12 @@
     ];
     return `<div class="pagehead"><span class="eyebrow">Workflow mode · integration test</span><h1>Integration test</h1><p class="lede">Read-only connections in, one journal file out. Run a test to check each connection is reachable, read-only and sending the agreed columns.</p><div class="btns"><button class="btn primary" data-test>Test all connections</button></div></div>
       <div class="grid2">${C.map((c, i) => `<section class="card"><div class="btns" style="justify-content:space-between"><h3>${esc(c[0])}</h3><span id="it-${i}">${pill("Sample connection", "info")}</span></div><p><b>Reads:</b> ${esc(c[1])}</p><p><b>How:</b> ${esc(c[2])}</p><p><b>Direction:</b> ${esc(c[3])}</p><p class="hint">Last pull: ${esc(c[4])}</p></section>`).join("")}</div>
-      <section class="card"><h3>SunSystems fields we read</h3>${tbl([{ h: "Field", f: (r) => `<code>${r[0]}</code>` }, { h: "What it is", k: 1, f: (r) => esc(r[1]), wrap: 1 }, { h: "Used for", f: (r) => esc(r[2]), wrap: 1 }], [["ACCNT_CODE", "Account", "Premium type (4101 FY, 4102 RN, 4103 SP); suspense 2290; expense accounts"], ["PERIOD", "YYYYPPP; 001 = April", "Which month a line belongs to; cut-off"], ["JRNAL_NO / JRNAL_LINE", "Journal and line", "Duplicate postings; audit trail"], ["JRNAL_SRCE", "Who or what created the journal", "Batch vs manual journals"], ["TREFERENCE", "Transaction reference", "Ties each line to its policy-system batch"], ["AMOUNT + D_C", "Unsigned amount, debit/credit marker", "Signed amounts"], ["ANAL_T0–T9", "Analysis codes", "Branch, product, cost centre, segment"], ["ALLOCATION", "Open-item marker", "Which suspense items are still open"]])}<p class="hint">Field names follow SunSystems' standard ledger layout. Every site extracts slightly differently; we map whatever your extract uses during set-up.</p></section>`;
+      <section class="card"><h3>SunSystems fields we read</h3>${tbl([{ h: "Field", f: (r) => `<code>${r[0]}</code>` }, { h: "What it is", k: 1, f: (r) => esc(r[1]), wrap: 1 }, { h: "Used for", f: (r) => esc(r[2]), wrap: 1 }], [["Account", "The ledger account", "Premium type (first-year, renewal, single); suspense; expense accounts"], ["Period", "The month a line belongs to", "Cut-off checks"], ["Journal number and line", "Which journal posted the line", "Duplicate postings; audit trail"], ["Entered by", "The batch interface or the person who keyed it", "Separating batch postings from manual journals"], ["Batch reference", "The policy-system batch behind the line", "Tracing each line to its batch"], ["Amount and Dr/Cr", "Amount with a debit or credit marker", "Signed amounts"], ["Reporting codes", "Branch, product, cost centre, segment", "Product and segment totals"], ["Open / matched marker", "Whether a suspense item is still open", "Which suspense items to chase"]])}<p class="hint">Every SunSystems site exports slightly differently; we map your extract during set-up.</p></section>`;
   }
   function pageConfig() {
     return `<div class="pagehead"><span class="eyebrow">Workflow mode · config</span><h1>Config</h1><p class="lede">Set up once, changed with approval. The agents follow these: who owns what, when to remind, and who to escalate to.</p></div>
       <section class="card"><h3>Owners, reminders and escalation</h3>${tbl([{ h: "Owner", k: 0 , f: (r) => esc(r[0]) }, { h: "Reminder", f: () => "On the due day, 09:00" }, { h: "Escalate (1 day overdue)", f: (r) => esc(r[1][0]) }, { h: "Escalate (2 days overdue)", f: (r) => esc(r[1][1]) }], Object.entries(ESCALATE))}<p class="hint">Any action still open on D+5 goes into the CFO's daily note. Replies by email update the action; no one has to log in.</p></section>
-      <section class="card"><h3>Product map</h3>${tbl([{ h: "ANAL_T1 code", k: "analysis_product" }, { h: "Product", k: "product_name" }, { h: "Segment", k: "segment" }], D.product_map.rows)}<p class="hint">Flexi Goal Secure (FGS) is missing on purpose: it shows what happens when a new product launches before the map is updated.</p></section>
+      <section class="card"><h3>Product map</h3>${tbl([{ h: "SunSystems product code", k: "analysis_product" }, { h: "Product", k: "product_name" }, { h: "Segment", k: "segment" }], D.product_map.rows)}<p class="hint">Flexi Goal Secure (FGS) is missing on purpose: it shows what happens when a new product launches before the map is updated.</p></section>
       <section class="card"><h3>Account map</h3>${tbl([{ h: "Account", k: "account_code" }, { h: "Name", k: "account_name" }, { h: "Premium type", k: "premium_type" }], D.account_map.rows)}</section>
       <section class="card"><h3>Allocation policy</h3>${tbl([{ h: "Account", k: "gl_account" }, { h: "Cost type", k: "cost_type" }, { h: "Basis", k: "basis" }, { h: "Driver", k: "driver" }, { h: "Note", k: "note" }], D.allocation_policy.rows)}</section>
       <section class="card"><h3>Demo controls</h3><p class="hint">Reset clears every reply, handoff, email, approval and the sign-off for everyone using this demo.</p><div class="btns"><button class="btn" data-reset>Reset the demo</button></div></section>`;
@@ -361,7 +362,7 @@
   function dl(k) {
     if (k === "collections") return download("collections_recon_wp.csv", csv(["Date", "Bank account", "Reference", "Narration", "Amount", "Result", "Rule", "Matched receipts", "Why"], R.col.O.map((o) => [o.b.txn_date, o.b.bank_account, o.b.utr_ref, o.b.narration, o.amt.toFixed(2), o.status === "auto" ? "Matched" : o.status === "suggest" ? "Suggested" : o.kind, o.rule, o.recs.map((x) => x.receipt_no + " " + x.policy_no).join("; "), o.note])));
     if (k === "tieout") return download("premium_tieout_wp.csv", csv(["Product", "Segment", "Premium type", "Policies", "Policy system", "SunSystems", "Difference", "Explained by", "Status"], R.pas.rows.map((r) => [r.name, r.seg, r.t, r.cnt || "", r.pa.toFixed(2), r.ga.toFixed(2), r.diff.toFixed(2), r.ex.map((e) => e.why).join("; "), r.st])));
-    if (k === "jsource") return download("premium_by_journal_source.csv", csv(["JRNAL_NO", "Period", "Account", "Product", "TREFERENCE", "JRNAL_SRCE", "Description", "Amount", "Source"], R.pas.SL.map((g) => [g.journal_no, g.posting_period, g.account_code, g.analysis_product, g.source_file, g.jsrce, g.description, g.amt.toFixed(2), g.src])));
+    if (k === "jsource") return download("premium_by_journal_source.csv", csv(["Journal no.", "Period", "Account", "Product", "Batch reference", "Entered by", "Description", "Amount", "Source"], R.pas.SL.map((g) => [g.journal_no, g.posting_period, g.account_code, g.analysis_product, g.source_file, g.jsrce, g.description, g.amt.toFixed(2), g.src])));
     if (k === "allocation") return download("allocation_matrix.csv", csv(["Account", "Name", "Amount", "Basis", ...R.all.segs, "Shareholders", "Not allocated"], R.all.L.map((l) => [l.t.gl_account, l.t.account_name, l.amt.toFixed(2), l.basis, ...R.all.segs.map((s) => l.a[s].toFixed(2)), l.a.SH.toFixed(2), l.a.NA.toFixed(2)])));
     if (k === "actions") return download("actions_audit_trail.csv", csv(["Action ID", "Area", "Action", "Amount", "Who has it", "Due", "Status", "History"], acts().map((a) => [a.id, a.area, a.title, a.amount.toFixed(2), a.assignee, a.due, a.status, a.history.map((h) => `${dayLbl(h.day)} ${h.by}: ${h.kind} ${h.note}`).join(" | ")])));
     if (k === "import") { const ap = JOURNALS.filter(jApproved); if (!ap.length) return toast("No journals are approved yet, so the import file would be empty."); return download("sunsystems_journal_import.csv", ENG.journalImportCSV(ap)); }
@@ -370,12 +371,13 @@
   }
 
   /* ---------- router ---------- */
-  const NAV = { agent: [["#/", "Cockpit"], ["#/mail", "Messages"], ["#/actions", "Actions"], ["#/story", "Story"], ["#/how", "How it runs"], ["#/comments", "Comments"]], workflow: [["#/wf", "Board"], ["#/wf/m", "November 2026"], ["#/wf/integration", "Integration test"], ["#/wf/data", "Get data"], ["#/wf/config", "Config"], ["#/story", "Story"], ["#/comments", "Comments"]] };
+  const NAV = { pitch: [["#/pitch", "The pitch"], ["#/story", "Day-by-day story"], ["#/comments", "Comments"]], agent: [["#/", "Cockpit"], ["#/mail", "Messages"], ["#/actions", "Actions"], ["#/story", "Story"], ["#/how", "How it runs"], ["#/comments", "Comments"]], workflow: [["#/wf", "Board"], ["#/wf/m", "November 2026"], ["#/wf/integration", "Integration test"], ["#/wf/data", "Get data"], ["#/wf/config", "Config"], ["#/story", "Story"], ["#/comments", "Comments"]] };
   let HOW = "";
   function route() {
     const h = location.hash || "#/"; const parts = h.slice(2).split("/").filter(Boolean);
-    if (parts[0] === "wf" && MODE !== "workflow") { MODE = "workflow"; setPref("mode", MODE); }
-    if ((!parts.length || ["mail", "actions", "a"].includes(parts[0])) && MODE !== "agent") { MODE = "agent"; setPref("mode", MODE); }
+    if (parts[0] === "pitch" && MODE !== "pitch") { MODE = "pitch"; setPref("mode2", MODE); }
+    if (parts[0] === "wf" && MODE !== "workflow") { MODE = "workflow"; setPref("mode2", MODE); }
+    if ((!parts.length || ["mail", "actions", "a"].includes(parts[0])) && MODE !== "agent") { MODE = "agent"; setPref("mode2", MODE); }
     renderTop(h);
     let html = "";
     if (!parts.length) html = pageCockpit();
@@ -383,6 +385,7 @@
     else if (parts[0] === "actions") html = pageActions();
     else if (parts[0] === "a") html = pageAction(decodeURIComponent(parts.slice(1).join("/")));
     else if (parts[0] === "story") html = `<div id="story"></div>`;
+    else if (parts[0] === "pitch") html = `<div id="pitch"></div>`;
     else if (parts[0] === "comments") html = pageComments();
     else if (parts[0] === "how") html = `<div class="pagehead"><span class="eyebrow">How it runs</span><h1>Agents, program and your team</h1></div>${HOW}`;
     else if (parts[0] === "wf") {
@@ -391,6 +394,8 @@
     }
     $("#main").innerHTML = html || "<p>Page not found. <a href='#/'>Go to the cockpit</a>.</p>";
     if (parts[0] === "story") window.STORY.render($("#story"), { R, ACTIONS, JOURNALS, inr, lakh, esc, pill });
+    if (parts[0] === "pitch") window.PITCH.render($("#pitch"), { R, JOURNALS, inr, esc });
+    document.body.classList.toggle("pitchmode", parts[0] === "pitch");
     renderComments();
   }
   function renderTop(h) {
@@ -407,7 +412,7 @@
     const box = $("#comments"); if (!box) return;
     const list = (S.comments || []).filter((c) => COMMENTS_ALL || c.page === (location.hash || "#/")).slice().reverse();
     const n = (S.comments || []).filter((c) => c.status !== "Done").length;
-    $("#cbtn").textContent = `Comments${n ? ` (${n})` : ""}`;
+    $("#cbtn").textContent = `Leave a comment${n ? ` (${n} open)` : ""}`;
     box.hidden = !COMMENTS_OPEN;
     if (!COMMENTS_OPEN) return;
     box.innerHTML = `<div class="btns" style="justify-content:space-between"><h3>Comments on this demo</h3><button class="btn small" data-cclose>Close</button></div>
@@ -433,7 +438,7 @@
     if (t.id === "cbtn") { COMMENTS_OPEN = !COMMENTS_OPEN; renderComments(); if (COMMENTS_OPEN) $("#ctext")?.focus(); return; }
     if ("cclose" in d) { COMMENTS_OPEN = false; renderComments(); return; }
     if ("cpost" in d) { const text = $("#ctext").value.trim(); if (!text) { toast("Write your comment first."); return; } const title = ($("#main h1")?.textContent || "").trim(); await send([{ op: "comment", page: location.hash || "#/", pageTitle: title.slice(0, 180), text }]); COMMENTS_OPEN = true; renderComments(); toast("Comment saved. Claude will pick it up."); return; }
-    if (d.modeBtn || d.mode) { MODE = d.modeBtn || d.mode; setPref("mode", MODE); location.hash = MODE === "agent" ? "#/" : "#/wf"; route(); return; }
+    if (d.modeBtn || d.mode) { MODE = d.modeBtn || d.mode; setPref("mode2", MODE); location.hash = MODE === "agent" ? "#/" : MODE === "pitch" ? "#/pitch" : "#/wf"; route(); return; }
     if ("kickoff" in d) { await send(kickoffOps()); toast("Morning emails sent by the agents"); return; }
     if ("advance" in d) { const day = S.clock + 1; const ops = [{ op: "clock", value: day }, ...cycleOps(day)]; await send(ops); const sent = ops.filter((o) => o.op === "mail" && o.mail.kind !== "status").length; toast(`${dayLbl(day)}: ${sent} reminder${sent === 1 ? "" : "s"} and escalation${sent === 1 ? "" : "s"} sent`); return; }
     if (d.reply) { const a = act(d.reply); const ops = replyOps(d.reply, quickFor(a)[+d.choice], d.mail); S.actions[d.reply] = { ...(S.actions[d.reply] || { history: [] }), status: quickFor(a)[+d.choice][1] }; maybeSignoffRequest(ops); await send(ops); toast(`Replied "${quickFor(a)[+d.choice][0]}". The agent updated the action.`); return; }
@@ -460,6 +465,7 @@
       try { const me = await fetch("/api/me", { cache: "no-store" }); if (me.ok && (me.headers.get("content-type") || "").includes("json")) { const j = await me.json(); USER = j.user; USERS = j.users; API = true; } } catch { /* local preview */ }
       await loadState();
       try { HOW = await (await fetch("/how.html")).text(); } catch { HOW = ""; }
+      if (!location.hash) location.replace("#/pitch");
       window.addEventListener("hashchange", route);
       route();
       if (API) setInterval(() => loadState(true), 15000);
